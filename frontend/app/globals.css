@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-ink-950: #070b14;
+  --color-ink-900: #0c1220;
+  --color-ink-800: #131b2e;
+  --color-ink-700: #1c2740;
+  --color-accent-500: #6366f1;
+  --color-accent-400: #818cf8;
+  --color-glow-500: #22d3ee;
+  --color-glow-400: #67e8f9;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #070b14;
+  color: #e2e8f0;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle gradient background — transparent now, the dark base + live wallpaper live behind it */
+.bg-mesh {
+  background:
+    radial-gradient(60rem 40rem at 15% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
+    radial-gradient(50rem 35rem at 85% 0%, rgba(34, 211, 238, 0.14), transparent 55%),
+    radial-gradient(40rem 30rem at 60% 110%, rgba(168, 85, 247, 0.12), transparent 60%);
+}
+
+/* ---- live wallpaper: drifting aurora orbs, fixed behind all content ---- */
+.live-wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* cheap to composite: small blur radius, transform-only animation, no forced layers */
+.live-wallpaper .orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(45px);
+  opacity: 0.45;
+}
+
+.orb-a {
+  width: 34rem;
+  height: 34rem;
+  left: -12%;
+  top: -18%;
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.3), transparent 65%);
+  animation: drift-a 28s ease-in-out infinite;
+}
+.orb-b {
+  width: 30rem;
+  height: 30rem;
+  right: -10%;
+  top: 20%;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.22), transparent 65%);
+  animation: drift-b 34s ease-in-out infinite;
+}
+.orb-c {
+  width: 32rem;
+  height: 32rem;
+  left: 22%;
+  bottom: -24%;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.2), transparent 65%);
+  animation: drift-c 38s ease-in-out infinite;
+}
+.orb-d {
+  width: 20rem;
+  height: 20rem;
+  right: 16%;
+  bottom: 4%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.18), transparent 65%);
+  animation: drift-d 30s ease-in-out infinite;
+}
+
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(8%, 10%) scale(1.12); }
+  66% { transform: translate(-5%, -7%) scale(0.94); }
+}
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40% { transform: translate(-9%, -6%) scale(1.08); }
+  75% { transform: translate(5%, 8%) scale(0.95); }
+}
+@keyframes drift-c {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  35% { transform: translate(-7%, -9%) scale(1.1); }
+  70% { transform: translate(8%, 4%) scale(0.96); }
+}
+@keyframes drift-d {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  45% { transform: translate(6%, -8%) scale(1.06); }
+  80% { transform: translate(-4%, 5%) scale(0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-wallpaper .orb {
+    animation: none;
+  }
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.grad-text {
+  background: linear-gradient(100deg, #a5b4fc 0%, #818cf8 30%, #67e8f9 70%, #a5b4fc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.card-hover {
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(129, 140, 248, 0.45);
+  box-shadow: 0 20px 50px -20px rgba(99, 102, 241, 0.35);
+}
+
+/* scrollbar */
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #0c1220;
+}
+::-webkit-scrollbar-thumb {
+  background: #1c2740;
+  border-radius: 8px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2b3a5e;
+}
+
+@keyframes float-y {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+.animate-float { animation: float-y 6s ease-in-out infinite; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-fade-up { animation: fade-up 0.6s ease both; }

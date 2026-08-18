@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+backend/.env
+backend/data/
+
+# Node
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+npm-debug.log*
+
+# Misc
+.DS_Store
+*.log
