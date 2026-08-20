@@ -149,39 +149,74 @@ export async function watermarkPdf(
   const pages = doc.getPages();
   for (const page of pages) {
     const { width, height } = page.getSize();
-    const fontSize = Math.max(24, Math.min(64, width / 14));
+    const fontSize = Math.max(20, Math.min(60, Math.min(width, height) / 14));
     const textWidth = font.widthOfTextAtSize(text, fontSize);
-    const stepX = textWidth + 90;
-    const stepY = fontSize * 3.2;
-    let y = height * 0.25;
-    while (y < height - fontSize) {
-      let x = 16;
-      while (x < width - textWidth) {
+    // Full-page diagonal watermark: staggered tiles, rotated ~35°, covering
+    // every corner of the page (offscreen starts so no gaps).
+    const cellW = textWidth + 80;
+    const cellH = cellW * 0.62;
+    const rot = degrees(-35);
+    for (let gy = -1; gy * cellH < height + cellH; gy++) {
+      for (let gx = -1; gx * cellW < width + cellW; gx++) {
+        const x = gx * cellW + ((gy % 2) * cellW) / 2 - cellW / 2;
+        const y = gy * cellH + cellH / 2;
         page.drawText(text, {
           x,
           y,
           size: fontSize,
           font,
           opacity,
-          color: rgb(0.45, 0.45, 0.55),
+          rotate: rot,
+          color: rgb(0.4, 0.4, 0.5),
         });
-        x += stepX;
       }
-      y += stepY;
     }
   }
   return doc.save();
 }
 
-export async function imagesToPdf(files: File[]): Promise<Uint8Array> {
+export async function imagesToPdf(
+  files: File[],
+  order?: { fileId: string; page: number }[],
+): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
-  for (const f of files) {
+  // If an explicit order is given, reorder files; otherwise use natural order
+  let ordered: File[];
+  if (order && order.length > 0) {
+    // Build a map from fileId to file — StudioFile.id is the generated id (f{timestamp}-{uid})
+    // For images-to-pdf, each image is one "page", so we map fileId -> File
+    const fileMap = new Map<string, File>();
+    for (const f of files) fileMap.set(f.name, f);
+    // Try to match by name since PageReorder uses StudioFile.id which may not match
+    ordered = order.map((o) => {
+      for (const f of files) {
+        if (f.name === o.fileId) return f;
+      }
+      return files[0]; // fallback
+    });
+  } else {
+    ordered = files;
+  }
+  for (const f of ordered) {
     const bytes = await f.arrayBuffer();
     const mime = f.type;
-    const img =
-      mime === "image/png"
-        ? await doc.embedPng(bytes)
-        : await doc.embedJpg(bytes);
+    let img;
+    if (mime === "image/png") {
+      img = await doc.embedPng(bytes);
+    } else if (mime === "image/webp") {
+      // pdf-lib doesn't natively support WebP — convert via canvas
+      const bmp = await createImageBitmap(new Blob([bytes], { type: "image/webp" }));
+      const cvs = document.createElement("canvas");
+      cvs.width = bmp.width;
+      cvs.height = bmp.height;
+      cvs.getContext("2d")!.drawImage(bmp, 0, 0);
+      const dataUrl = cvs.toDataURL("image/png");
+      const base64 = dataUrl.split(",")[1];
+      const pngBytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      img = await doc.embedPng(pngBytes.buffer);
+    } else {
+      img = await doc.embedJpg(bytes);
+    }
     const page = doc.addPage([img.width, img.height]);
     page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
   }

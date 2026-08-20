@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { ChatResult, DetectionResult, ExtractResult } from "@/lib/types";
+import Markdown from "./Markdown";
 
 type Tab = "detect" | "summary" | "extract" | "chat";
 
@@ -158,13 +159,23 @@ export default function AiPanel({ file, initialTab }: Props) {
               Generate summary
             </button>
             {summary && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-                <p className="mb-2 flex items-center gap-1.5 text-[11px] text-slate-500">
-                  mode: {summary.mode}
-                </p>
-                <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-200">
-                  {summary.summary}
-                </p>
+              <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-indigo-300">Summary</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                      summary.mode === "llm"
+                        ? "bg-emerald-400/10 text-emerald-300"
+                        : "bg-amber-400/10 text-amber-300"
+                    }`}
+                  >
+                    {summary.mode === "llm" ? "AI generated" : "Extractive"}
+                  </span>
+                </div>
+                <Markdown
+                  text={summary.summary}
+                  className="text-[13px] text-slate-200"
+                />
               </div>
             )}
           </>
@@ -205,6 +216,18 @@ export default function AiPanel({ file, initialTab }: Props) {
                     </div>
                   </div>
                 )}
+                {extraction.skills && extraction.skills.length > 0 && (
+                  <div className="pt-1">
+                    <p className="mb-1 text-[11px] font-medium text-slate-400">Skills</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {extraction.skills.map((c) => (
+                        <span key={c} className="rounded-full border border-cyan-400/20 bg-cyan-400/10 px-2 py-0.5 text-[11px] text-cyan-200">
+                          {c}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -219,18 +242,22 @@ export default function AiPanel({ file, initialTab }: Props) {
                     {h.q}
                   </div>
                   <div className="w-fit max-w-[95%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-[12px] leading-relaxed text-slate-200">
-                    <p className="whitespace-pre-wrap">{h.a}</p>
+                    <Markdown text={h.a} cites />
                   </div>
                 </div>
               ))}
               {chat && chat.citations.length > 0 && (
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-medium text-slate-500">Sources</p>
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500">Sources</p>
                   {chat.citations.map((c, i) => (
                     <details key={i} className="rounded-lg border border-white/5 bg-white/[0.02] px-3 py-2">
-                      <summary className="cursor-pointer text-[11px] text-cyan-300">
-                        <ExternalLink className="mr-1 inline h-3 w-3" />
-                        {c.file} · page {c.page}
+                      <summary className="flex cursor-pointer items-center gap-2 text-[11px] text-cyan-300">
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-500/30 px-1 text-[10px] font-semibold text-indigo-200">
+                          {i + 1}
+                        </span>
+                        <ExternalLink className="h-3 w-3" />
+                        <span className="truncate">{c.file}</span>
+                        <span className="shrink-0 text-slate-500">· page {c.page}</span>
                       </summary>
                       <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">{c.snippet}</p>
                     </details>

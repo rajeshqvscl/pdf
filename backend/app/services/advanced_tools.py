@@ -154,11 +154,13 @@ def compare_pdfs(a_path: str | Path, b_path: str | Path, out_name: str = "compar
 
 # --- AI Translate ------------------------------------------------------------
 async def _translate_lines(lines: list[str], lang: str) -> list[str]:
+    import asyncio
     from .llm_client import complete
 
     out: list[str] = []
     batch = 25
-    for start in range(0, len(lines), batch):
+    total_batches = (len(lines) + batch - 1) // batch
+    for batch_idx, start in enumerate(range(0, len(lines), batch)):
         chunk = lines[start : start + batch]
         numbered = "\n".join(f"{i}. {t}" for i, t in enumerate(chunk, 1))
         prompt = (
@@ -169,7 +171,14 @@ async def _translate_lines(lines: list[str], lang: str) -> list[str]:
         try:
             raw = await complete(prompt)
         except Exception as e:  # noqa: BLE001 - provider down etc.
-            raise ValueError(f"AI translation failed ({type(e).__name__}). Check the LLM configuration.")
+            # Re-raise LLMUnavailable with its descriptive message
+            from .llm_client import LLMUnavailable
+            if isinstance(e, LLMUnavailable):
+                raise ValueError(str(e))
+            raise ValueError(
+                f"AI translation failed ({type(e).__name__}: {e}). "
+                "Check that your API key is valid and the LLM provider is reachable."
+            )
         parsed = _parse_numbered(raw)
         if parsed and len(parsed) == len(chunk):
             out.extend(parsed)
@@ -179,6 +188,9 @@ async def _translate_lines(lines: list[str], lang: str) -> list[str]:
             while len(parts) < len(chunk):
                 parts.append("")
             out.extend(parts[: len(chunk)])
+        # Pause between batches to avoid rate limits (especially on free tiers)
+        if batch_idx < total_batches - 1:
+            await asyncio.sleep(1)
     return out
 
 
@@ -200,6 +212,16 @@ async def translate_pdf(pdf_path: str | Path, lang: str, out_name: str = "transl
         raise ValueError(f"Unsupported target language '{lang}'.")
     font_key = fontmod.LANG_FONT.get(lang, "latin")
     font_path = fontmod.FONTS[font_key]
+
+    # Check if any LLM provider is configured
+    from .. import config as _cfg
+    has_llm = bool(_cfg.GEMINI_API_KEY or _cfg.OPENAI_API_KEY)
+    if not has_llm:
+        raise ValueError(
+            "AI translation requires an API key. Set GEMINI_API_KEY or "
+            "OPENAI_API_KEY (and optionally OPENAI_BASE_URL) in your .env file. "
+            "See the README for setup instructions."
+        )
 
     out = _out(out_name)
     total_lines = 0

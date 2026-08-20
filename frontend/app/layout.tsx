@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   title: "AI Document Studio — Upload anything. AI does the rest.",
   description:
     "Universal document conversion, OCR, AI summaries, chat with citations and structured extraction — all in one privacy-first platform.",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({

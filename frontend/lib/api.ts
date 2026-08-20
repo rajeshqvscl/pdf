@@ -218,12 +218,14 @@ export function outputName(tool: string, original: string): string {
     flatten: `${base}-flattened.pdf`,
     "reverse-pages": `${base}-reversed.pdf`,
     "add-blank-pages": `${base}-blank.pdf`,
+    "remove-blank-pages": `${base}-cleaned.pdf`,
     mirror: `${base}-mirrored.pdf`,
     metadata: `${base}-meta.pdf`,
     "svg-to-pdf": `${base}.pdf`,
     sign: `${base}-signed.pdf`,
     "html-to-pdf": "webpage.pdf",
     "pdf-to-pdfa": `${base}-pdfa.pdf`,
+    translate: `${base}-translated.pdf`,
   };
   return map[tool] ?? `output-${tool}.bin`;
 }

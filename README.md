@@ -81,6 +81,11 @@ Open http://localhost:3000
 > back to a built-in pure-Python renderer (python-docx + reportlab) so it works on
 > any server. **OCR** auto-uses AI vision when a key is present; otherwise falls
 > back to Tesseract/PaddleOCR if installed.
+>
+> **URL → PDF** renders the live page with headless Chromium, so PDFs look exactly
+> like the website. Install once with `pip install playwright && playwright install chromium`.
+> Without it, it gracefully falls back to PyMuPDF's CSS engine (external stylesheets
+> and images are inlined automatically).
 
 ## 🧪 API cheat-sheet
 

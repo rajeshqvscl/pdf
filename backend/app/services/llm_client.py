@@ -92,14 +92,27 @@ def _openai(prompt: str, images: list[bytes] | None, max_tokens: int) -> str:
                 raise LLMUnavailable("empty openai response")
         if resp.status_code in (429, 500, 502, 503, 504):
             last_err = LLMUnavailable(f"openai http {resp.status_code}")
-            wait = 2 * (attempt + 1)
+            # Exponential backoff with longer waits: 5, 10, 20, 40, 60
+            wait = 5 * (2 ** attempt)
+            # For 429 (rate limit), wait longer — Groq free tier is strict
+            if resp.status_code == 429:
+                wait = max(wait, 10)
+            # Try to read provider's retry-after header
+            try:
+                retry_after = float(resp.headers.get("retry-after", "0"))
+                if retry_after > 0:
+                    wait = max(wait, retry_after)
+            except (TypeError, ValueError):
+                pass
+            # Also check x-ratelimit-reset-tokens (Groq uses this)
             try:
                 reset = float(resp.headers.get("x-ratelimit-reset-tokens", "0"))
                 if reset > 0:
-                    wait = reset + 2
+                    wait = max(wait, reset + 1)
             except (TypeError, ValueError):
                 pass
-            time.sleep(min(wait, 90))
+            wait = min(wait, 90)
+            time.sleep(wait)
             continue
         resp.raise_for_status()
     raise last_err or LLMUnavailable("openai request failed")
@@ -125,14 +138,32 @@ async def complete(
     # try preferred providers first, then whatever else is configured
     order += [p for p in providers if p not in order]
     errors: list[str] = []
-    for p in order:
+    configured = [p for p in order if _is_configured(p)]
+    if not configured:
+        raise LLMUnavailable(
+            "No AI provider configured. Set GEMINI_API_KEY or OPENAI_API_KEY "
+            "(and optionally OPENAI_BASE_URL) in your .env file. "
+            "See the README for setup instructions."
+        )
+    for p in configured:
         try:
             return _strip_think(
                 await _run_in_thread(providers[p], prompt, images, max_tokens)
             )
         except Exception as e:  # noqa: BLE001 - any provider failure -> try next
             errors.append(f"{p}: {e}")
-    raise LLMUnavailable("; ".join(errors) or "no providers configured")
+    raise LLMUnavailable(
+        "All AI providers failed: " + "; ".join(errors)
+    )
+
+
+def _is_configured(provider: str) -> bool:
+    """Check if a provider has its API key configured."""
+    if provider == "gemini":
+        return bool(config.GEMINI_API_KEY)
+    if provider == "openai":
+        return bool(config.OPENAI_API_KEY)
+    return False
 
 
 async def _run_in_thread(fn, prompt: str, images: list[bytes] | None, max_tokens: int) -> str:

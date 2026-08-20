@@ -14,6 +14,13 @@ import {
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { loadPdfDoc, renderPage } from "@/lib/clientPdf";
 
+/** Check if a file is an image by mime type or extension */
+function isImageFile(file: File): boolean {
+  if (file.type.startsWith("image/")) return true;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  return ["png", "jpg", "jpeg", "webp", "bmp", "gif", "svg"].includes(ext);
+}
+
 export interface OrderItem {
   /** StudioFile id of the source file */
   fileId: string;
@@ -30,6 +37,7 @@ const keyOf = (it: OrderItem) => `${it.fileId}:${it.page}`;
 
 export default function PageReorder({ files, onChange }: Props) {
   const docCache = useRef<Map<string, PDFDocumentProxy>>(new Map());
+  const imageUrlCache = useRef<Map<string, string>>(new Map()); // for image thumbnails
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const itemsRef = useRef<OrderItem[]>([]);
@@ -54,9 +62,20 @@ export default function PageReorder({ files, onChange }: Props) {
     setLoading(true);
     (async () => {
       const cache = docCache.current;
+      const imgCache = imageUrlCache.current;
       const ids = files.map((f) => f.id);
       const nextCounts: Record<string, number> = {};
       for (const f of files) {
+        if (isImageFile(f.file)) {
+          // Images are treated as single pages
+          nextCounts[f.id] = 1;
+          // Create object URL for thumbnail if not cached
+          if (!imgCache.has(f.id)) {
+            const url = URL.createObjectURL(f.file);
+            imgCache.set(f.id, url);
+          }
+          continue;
+        }
         let doc = cache.get(f.id);
         if (!doc) {
           try {
@@ -87,6 +106,13 @@ export default function PageReorder({ files, onChange }: Props) {
           cache.delete(key);
         }
       }
+      // free image URLs of files that were removed
+      for (const [key, url] of imgCache) {
+        if (!ids.includes(key)) {
+          URL.revokeObjectURL(url);
+          imgCache.delete(key);
+        }
+      }
 
       itemsRef.current = next;
       setItems(next);
@@ -98,11 +124,13 @@ export default function PageReorder({ files, onChange }: Props) {
     };
   }, [files]);
 
-  // Free cached pdf.js documents on unmount.
+  // Free cached pdf.js documents and image URLs on unmount.
   useEffect(
     () => () => {
       docCache.current.forEach((d) => d.destroy());
       docCache.current.clear();
+      imageUrlCache.current.forEach((url) => URL.revokeObjectURL(url));
+      imageUrlCache.current.clear();
     },
     [],
   );
@@ -230,7 +258,11 @@ export default function PageReorder({ files, onChange }: Props) {
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/5 text-[10px] font-semibold text-slate-400">
                   {i + 1}
                 </span>
-                <PageThumb doc={docCache.current.get(it.fileId) ?? null} page={it.page} />
+                <PageThumb
+                  doc={docCache.current.get(it.fileId) ?? null}
+                  page={it.page}
+                  imageUrl={imageUrlCache.current.get(it.fileId)}
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-slate-200">
                     {src?.file.name ?? "file"}
@@ -297,12 +329,35 @@ function IconBtn({
   );
 }
 
-function PageThumb({ doc, page }: { doc: PDFDocumentProxy | null; page: number }) {
+function PageThumb({ doc, page, imageUrl }: { doc: PDFDocumentProxy | null; page: number; imageUrl?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
 
+  // Handle image files - show as thumbnail directly
   useEffect(() => {
-    if (!doc) return;
+    if (!imageUrl || !canvasRef.current) return;
+    const el = canvasRef.current;
+    let cancelled = false;
+    const img = new Image();
+    img.onload = () => {
+      if (cancelled || !el.isConnected) return;
+      const ctx = el.getContext("2d");
+      if (!ctx) return;
+      const scale = Math.min(36 / img.width, 48 / img.height);
+      el.width = Math.floor(img.width * scale);
+      el.height = Math.floor(img.height * scale);
+      ctx.drawImage(img, 0, 0, el.width, el.height);
+      setReady(true);
+    };
+    img.src = imageUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [imageUrl]);
+
+  // Handle PDF files - render page
+  useEffect(() => {
+    if (!doc || imageUrl) return;
     const el = canvasRef.current;
     if (!el) return;
     let cancelled = false;
@@ -326,13 +381,13 @@ function PageThumb({ doc, page }: { doc: PDFDocumentProxy | null; page: number }
       cancelled = true;
       io.disconnect();
     };
-  }, [doc, page]);
+  }, [doc, page, imageUrl]);
 
   return (
     <div className="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/[0.04]">
       <canvas ref={canvasRef} className={ready ? "max-h-full max-w-full" : "hidden"} />
       {!ready &&
-        (doc ? (
+        (doc || imageUrl ? (
           <Loader2 className="h-3 w-3 animate-spin text-slate-600" />
         ) : (
           <FileIcon className="h-3.5 w-3.5 text-slate-600" />

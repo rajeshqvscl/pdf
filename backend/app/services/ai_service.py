@@ -31,15 +31,75 @@ DOC_PATTERNS: dict[str, dict] = {
     },
     "resume": {
         "keywords": [
-            "resume", "curriculum vitae", "cv", "work experience", "skills",
-            "education", "summary", "objective", "references", "linkedin",
-            "projects", "certifications", "employment history",
+            "resume", "curriculum vitae", "cv", "work experience", "experience",
+            "skills", "education", "summary", "objective", "references", "linkedin",
+            "projects", "certifications", "employment history", "profile summary",
+            "technical skills", "achievements", "work history", "hobbies",
         ],
         "actions": [
             "Parse resume to structured profile",
             "Summarize candidate",
             "Extract skills",
         ],
+    },
+    "certificate": {
+        "keywords": [
+            "certificate", "certifies", "this is to certify", "certification",
+            "completion", "has successfully completed", "awarded", "award",
+            "course completion", "training program", "merit", "achievement",
+            "grade", "credit hours", "authorized signature", "verified by",
+            "certificate no", "issued on", "date of issue",
+        ],
+        "actions": [
+            "Verify certificate details",
+            "Extract name, course & date",
+            "Summarize the certificate",
+        ],
+    },
+    "offer_letter": {
+        "keywords": [
+            "offer letter", "employment offer", "job offer", "joining date",
+            "compensation", "salary", "ctc", "annual ctc", "job title",
+            "reporting to", "probation", "notice period", "onboarding",
+            "we are pleased to offer",
+        ],
+        "actions": [
+            "Extract offer details",
+            "Summarize terms",
+            "Check key dates",
+        ],
+    },
+    "letter": {
+        "keywords": [
+            "dear sir", "dear madam", "to whom it may concern", "yours sincerely",
+            "yours faithfully", "regards", "sub:", "subject:", "letter",
+            "bonafide", "noc", "experience letter", "leave application",
+        ],
+        "actions": ["Summarize the letter", "Extract sender & date"],
+    },
+    "marksheet": {
+        "keywords": [
+            "marksheet", "mark sheet", "marks obtained", "grade card",
+            "transcript", "semester", "cgpa", "gpa", "percentage", "division",
+            "roll no", "university", "examination", "result", "credit",
+        ],
+        "actions": ["Extract scores to Excel", "Summarize performance"],
+    },
+    "medical_report": {
+        "keywords": [
+            "blood pressure", "blood test", "hemoglobin", "glucose", "cholesterol",
+            "patient", "diagnosis", "prescription", "report date", "specimen",
+            "pathology", "x-ray", "mri", "ecg", "lab report", "normal range",
+        ],
+        "actions": ["Summarize the report", "Extract test values"],
+    },
+    "report": {
+        "keywords": [
+            "report", "prepared by", "executive summary", "quarterly", "annual report",
+            "findings", "recommendations", "analysis", "department", "submitted by",
+            "period covered", "appendix",
+        ],
+        "actions": ["Summarize the report", "Extract key findings"],
     },
     "contract": {
         "keywords": [
@@ -112,6 +172,53 @@ def detect_document(text: str) -> dict:
     }
 
 
+async def detect_document_llm(text: str) -> dict | None:
+    """LLM-based classification. Returns None when the LLM is unavailable."""
+    types = ", ".join(sorted(DOC_PATTERNS.keys()))
+    prompt = (
+        "You classify documents. Choose exactly one type from this list: "
+        f"{types} (plus \"document\" as a last resort).\n"
+        "A certificate announces completion or an award: it contains a holder name, "
+        "course/title, date, and usually an authorized signature or seal.\n"
+        'Respond ONLY with JSON like {"type": "...", "confidence": 0.9, '
+        '"evidence": ["short clue from the doc"], "suggested_actions": ["..."]}.\n\n'
+        f"DOCUMENT:\n{text[:12000]}"
+    )
+    data = await extract_json(prompt)
+    if not isinstance(data, dict):
+        return None
+    t = str(data.get("type", "document")).strip().lower().replace(" ", "_")
+    if t not in DOC_PATTERNS and t != "document":
+        t = "document"
+    conf = data.get("confidence")
+    confidence = float(conf) if isinstance(conf, (int, float)) and 0 <= float(conf) <= 1 else 0.5
+    evidence = [str(x) for x in (data.get("evidence") or [])][:6]
+    if t == "document":
+        actions = [str(x) for x in (data.get("suggested_actions") or [])] or [
+            "Summarize",
+            "Chat with document",
+        ]
+    else:
+        actions = [str(x) for x in (data.get("suggested_actions") or [])] or DOC_PATTERNS[t].get(
+            "actions", ["Summarize", "Chat with document"]
+        )
+    return {"type": t, "confidence": confidence, "evidence": evidence, "suggested_actions": actions}
+
+
+async def detect_pdf(pdf_path: str | Path) -> dict:
+    """Detect the type of a PDF. Uses the LLM when available, falls back to heuristics."""
+    text = _extract_text(pdf_path)
+    if not text.strip():
+        raise ValueError("No text found. Try OCR first.")
+    try:
+        llm = await detect_document_llm(text)
+        if llm:
+            return llm
+    except Exception:
+        pass
+    return detect_document(text)
+
+
 # --------------------------------------------------------------------------
 # Summarization
 # --------------------------------------------------------------------------
@@ -149,7 +256,7 @@ async def summarize_pdf(pdf_path: str | Path) -> dict:
     if not text.strip():
         return {"summary": "No extractable text found. Try the OCR tool first.", "mode": "none", "source": "text"}
 
-    detection = detect_document(text)
+    detection = await detect_pdf(pdf_path)
     prompt = (
         f"Document type: {detection['type']}. Write a clear, structured summary of this "
         f"document (max ~250 words) with sections: Overview, Key Points, Action Items "
@@ -160,8 +267,23 @@ async def summarize_pdf(pdf_path: str | Path) -> dict:
         return {"summary": summary.strip(), "mode": "llm", "type": detection["type"], "source": "text"}
     except Exception:
         items = _extractive_summary(text)
+        if not items:
+            return {
+                "summary": "**Overview**\n\nThis document has too little extractable text to summarize. "
+                "If it's a scanned PDF, run the OCR tool first.",
+                "mode": "extractive",
+                "type": detection["type"],
+                "source": "text",
+            }
+        overview = items[:3]
+        details = items[3:]
+        sections = ["**Overview**", ""]
+        sections += [f"- {s['text']}" for s in overview]
+        if details:
+            sections += ["", "**Key Points**", ""]
+            sections += [f"- {s['text']}" for s in details]
         return {
-            "summary": "\n".join(f"• {s['text']}" for s in items) or "Document too short to summarize.",
+            "summary": "\n".join(sections),
             "mode": "extractive",
             "type": detection["type"],
             "source": "text",
@@ -169,7 +291,7 @@ async def summarize_pdf(pdf_path: str | Path) -> dict:
 
 
 # --------------------------------------------------------------------------
-# Structured extraction (invoice / resume / contract / bank statement)
+# Structured extraction (LLM-first, regex fallback)
 # --------------------------------------------------------------------------
 def _extract_text(pdf_path: str | Path) -> str:
     return pdf_utils.extract_all_text(pdf_path, max_pages=30)
@@ -180,13 +302,31 @@ def _find(pattern: str, text: str, flags: int = re.IGNORECASE) -> str:
     return m.group(1).strip() if m else ""
 
 
+# Field schema per document type. The LLM fills these; regex fills them offline.
+SCHEMAS: dict[str, list[str]] = {
+    "invoice": ["invoice_number", "invoice_date", "vendor", "gstin", "total_amount", "currency"],
+    "resume": ["name", "email", "phone", "location", "linkedin", "summary", "skills", "experience", "education"],
+    "contract": ["parties", "effective_date", "jurisdiction", "payment_terms", "risky_clauses"],
+    "bank_statement": ["account", "ifsc", "bank_name", "opening_balance", "closing_balance", "transaction_count"],
+    "certificate": ["certificate_title", "recipient", "issuer", "date_issued", "certificate_number", "expiry_date"],
+    "receipt": ["receipt_number", "date", "vendor", "total_amount", "payment_method"],
+    "research_paper": ["title", "authors", "publication_date", "journal", "doi", "key_findings"],
+    "id_document": ["document_type", "full_name", "id_number", "date_of_birth", "address"],
+    "offer_letter": ["company", "candidate", "job_title", "joining_date", "ctc", "probation"],
+    "letter": ["sender", "recipient", "date", "subject", "body_summary"],
+    "marksheet": ["institution", "student_name", "course", "year", "cgpa", "percentage"],
+    "medical_report": ["patient_name", "report_date", "test_name", "result", "reference_range"],
+    "report": ["title", "author", "date", "department", "summary"],
+    "document": ["title", "author", "date", "summary"],
+}
+
+
 def _extract_invoice(text: str) -> dict:
     amount = _find(
         r"(?:total(?:\s+amount)?|amount payable|grand total|invoice total)\s*[:\.]?\s*(?:rs\.?|inr|₹)?\s*([\d,]+(?:\.\d+)?)",
         text,
     )
     return {
-        "type": "invoice",
         "fields": {
             "invoice_number": _find(r"(?:invoice\s*(?:no|number|#)?)\s*[:\.#]\s*([A-Za-z0-9][A-Za-z0-9/\-]*)", text) or "—",
             "invoice_date": _find(r"(?:invoice\s*date|date)\s*[:\-]?\s*(\d{1,2}[-/]\d{1,2}[-/]\d{2,4})", text) or "—",
@@ -195,7 +335,6 @@ def _extract_invoice(text: str) -> dict:
             "total_amount": amount or "—",
             "currency": "INR" if ("gst" in text.lower() or "rs." in text.lower()) else "—",
         },
-        "line_items": [],
     }
 
 
@@ -203,19 +342,26 @@ def _extract_resume(text: str) -> dict:
     email = _find(r"([\w.\-+]+@[\w\-]+\.[\w.\-]+)", text)
     phone = _find(r"((?:\+91[\s\-]?)?[6-9]\d{9})", text) or _find(r"(\(?\d{3}\)?[\s\-.]?\d{3}[\s\-.]?\d{4})", text)
     return {
-        "type": "resume",
         "fields": {
             "name": _find(r"^([A-Z][a-zA-Z]+(?:[ \t][A-Z][a-zA-Z]+){1,3})", text.strip()) or "—",
             "email": email or "—",
             "phone": phone or "—",
         },
-        "skills": [],
+    }
+
+
+def _extract_certificate(text: str) -> dict:
+    return {
+        "fields": {
+            "certificate_title": _find(r"([A-Za-z ]{3,40}(?:certificate|certification))", text) or "—",
+            "recipient": _find(r"(?:this certifies that|certifies that|awarded to)\s+([A-Z][a-zA-Z ]{2,60})", text) or "—",
+            "date_issued": _find(r"(?:date of issue|issued on|dated)\s*[:\-]?\s*(\d{1,2}[-/]\w+[-/]\d{2,4})", text) or "—",
+        },
     }
 
 
 def _extract_contract(text: str) -> dict:
     return {
-        "type": "contract",
         "fields": {
             "parties": _find(r"(?:between)\s+([A-Za-z0-9 &.\-]{3,80})\s+(?:and)", text) or "—",
             "effective_date": _find(r"(?:effective date|dated)\s*[:\-]?\s*(\d{1,2}[-/]\w+[-/]\d{2,4})", text) or "—",
@@ -229,7 +375,6 @@ def _extract_contract(text: str) -> dict:
 
 def _extract_bank(text: str) -> dict:
     return {
-        "type": "bank_statement",
         "fields": {
             "account": _find(r"(?:account\s*(?:no|number)?)\s*[:\-]?\s*([\dX*]{6,20})", text) or "—",
             "ifsc": _find(r"\b([A-Z]{4}0[A-Z0-9]{6})\b", text) or "—",
@@ -239,35 +384,64 @@ def _extract_bank(text: str) -> dict:
     }
 
 
+async def _llm_extract_fields(text: str, dtype: str, fields: dict[str, str]) -> dict[str, str]:
+    schema = ", ".join(fields)
+    prompt = (
+        f"Document type: {dtype}. Extract these fields from the document as a JSON object: {schema}.\n"
+        "Use exact values found in the text. Only include fields that are actually present; omit unknowns.\n"
+        'Multi-value fields like "skills" and "risky_clauses" must be comma-separated strings.\n'
+        "Respond ONLY with JSON.\n\nDOCUMENT:\n" + text[:12000]
+    )
+    data = await extract_json(prompt)
+    if isinstance(data, dict):
+        for k, v in data.items():
+            if v and k in fields:
+                fields[k] = str(v)
+    return fields
+
+
 async def extract_structured(pdf_path: str | Path, doc_type: str | None = None) -> dict:
     text = _extract_text(pdf_path)
     if not text.strip():
         return {"error": "No extractable text found. Try OCR first."}
-    detection = detect_document(text) if not doc_type else {"type": doc_type}
+    detection = await detect_pdf(pdf_path) if not doc_type else {"type": doc_type}
+    dtype = detection["type"]
 
-    extractors = {
+    fields: dict[str, str] = {k: "—" for k in SCHEMAS.get(dtype, SCHEMAS["document"])}
+    extra: dict[str, list] = {}
+
+    # regex fast path (offline fallback)
+    regex = {
         "invoice": _extract_invoice,
         "resume": _extract_resume,
+        "certificate": _extract_certificate,
         "contract": _extract_contract,
         "bank_statement": _extract_bank,
-    }
-    result = extractors.get(detection["type"], _extract_invoice)(text)
+    }.get(dtype)
+    if regex:
+        r = regex(text)
+        for k, v in r.get("fields", {}).items():
+            if v and v != "—":
+                fields[k] = v
+        if "risky_clauses" in r:
+            extra["risky_clauses"] = r["risky_clauses"]
 
-    # LLM enhancement when available (fills fields the regex missed)
-    schema_hint = {k: v for k, v in result.get("fields", {}).items() if v == "—"}
-    if schema_hint and text:
-        try:
-            enhanced = await extract_json(
-                f"Extract these fields from the document as JSON: {list(schema_hint)}. "
-                f"Only include fields you are confident about, omit unknowns.\n\nDOCUMENT:\n{text[:12000]}"
-            )
-            if isinstance(enhanced, dict):
-                for k, v in enhanced.items():
-                    if v and k in result["fields"]:
-                        result["fields"][k] = str(v)
-        except Exception:
-            pass
-    result["detected_type"] = detection["type"]
+    # LLM enhancement — fills missing fields and any type
+    try:
+        await _llm_extract_fields(text, dtype, fields)
+    except Exception:
+        pass
+
+    result: dict = {"type": dtype, "fields": fields, "detected_type": dtype}
+    for list_key in ("skills", "risky_clauses"):
+        raw = fields.get(list_key, "—")
+        if raw != "—":
+            items = [s.strip() for s in raw.split(",") if s.strip()]
+            if items:
+                extra.setdefault(list_key, []).extend(x for x in items if x not in extra.get(list_key, []))
+            fields.pop(list_key, None)
+    if extra:
+        result.update(extra)
     return result
 
 
@@ -368,7 +542,7 @@ async def chat_with_documents(
 
     citations: list[dict] = []
     context_blocks: list[str] = []
-    for h in hits[:top_k]:
+    for i, h in enumerate(hits[:top_k], start=1):
         snip = _snippet(h["text"], q_tokens)
         citations.append(
             {
@@ -379,12 +553,14 @@ async def chat_with_documents(
                 "score": round(h["score"], 3),
             }
         )
-        context_blocks.append(f"[{h.get('file', 'doc')} page {h['page']}]\n{snip}")
+        context_blocks.append(f"[{i}] ({h.get('file', 'document')}, page {h['page']})\n{snip}")
 
     context = "\n\n".join(context_blocks)
     prompt = (
-        f"Answer the question using ONLY the context below. Cite sources inline as "
-        f"[filename page N]. If the answer is not in the context, say so clearly.\n\n"
+        f"Answer the question using ONLY the numbered context blocks below. "
+        f"Cite the source right after a statement by writing [N] where N is the "
+        f"context block number, e.g. \"Python, React and SQL are listed [1].\"\n"
+        "Answer with a short direct response first, then bullet points with details.\n\n"
         f"QUESTION: {question}\n\nCONTEXT:\n{context}"
     )
     try:

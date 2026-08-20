@@ -320,8 +320,8 @@ export const TOOLS: ToolDef[] = [
   },
   {
     id: "html-to-pdf",
-    name: "HTML → PDF",
-    description: "Convert a webpage URL to PDF",
+    name: "URL → PDF",
+    description: "Convert any webpage to PDF, exactly as it looks",
     group: "convert",
     clientSide: false,
     accepts: [],

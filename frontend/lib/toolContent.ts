@@ -225,10 +225,10 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   },
   "images-to-pdf": {
     longDescription:
-      "Combine images (PNG, JPG, WebP, BMP) into a single PDF in the order you add them. Scan photos, receipts or design assets into one clean document.",
+      "Combine images (PNG, JPG, WebP, BMP) into a single PDF. Drag & drop to reorder, then download. Great for scanning photos, receipts or design assets into one clean document.",
     steps: [
       "Add one or more images — drag & drop works.",
-      "Arrange them in the order you want.",
+      "Reorder them using the drag handles or arrows in the page list.",
       "Run 'Images → PDF' and download the result.",
     ],
     faq: [
@@ -368,16 +368,16 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   },
   crop: {
     longDescription:
-      "Trim margins from every page of a PDF by specifying top, bottom, left and right percentages. Perfect for removing scanner borders or white space around content.",
+      "Visually select the area you want to keep — drag the box to move it and the white handles to resize it, just like iLovePDF. Great for removing scanner borders or white space around content. The crop applies to every page.",
     steps: [
       "Upload the PDF.",
-      "Set the crop percentages for each side (0 = no crop).",
-      "Run Crop and download the trimmed PDF.",
+      "Drag the crop box to select the area to keep on the page preview.",
+      "Press Crop PDF and download the trimmed file.",
     ],
     faq: [
       {
-        q: "What values should I use?",
-        a: "Start small — 5–10% per side. The preview shows the result before you download.",
+        q: "Does the crop apply to all pages?",
+        a: "Yes — one selection is applied to every page of the document. Use the page arrows to preview your selection on any page.",
       },
     ],
   },
@@ -583,16 +583,20 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   },
   "html-to-pdf": {
     longDescription:
-      "Turn any public webpage into a PDF — paste a URL and download a clean, portable copy of the article, report or page. Great for archiving or sharing without a link.",
+      "Turn any public webpage into a PDF that looks exactly like the live site — paste a URL and download a faithful, browser-quality copy of the article, report or page. Great for archiving or sharing without a link.",
     steps: [
       "Paste a public webpage URL (http/https).",
-      "Run HTML → PDF.",
+      "Run URL → PDF.",
       "Download the rendered PDF.",
     ],
     faq: [
       {
+        q: "Will the PDF look like the actual website?",
+        a: "Yes — the page is rendered in a real headless browser, so layouts, colors, images and styling match the live site. With Playwright installed it renders with full fidelity, including JavaScript-heavy pages.",
+      },
+      {
         q: "Will JavaScript-heavy pages render?",
-        a: "The page is fetched and rendered server-side — pages that build everything with JavaScript or need a login may not capture fully.",
+        a: "Yes — the page is loaded in a real browser engine, so pages that build content with JavaScript are captured just like in Chrome. Pages hidden behind a login cannot be captured.",
       },
     ],
   },
@@ -728,20 +732,24 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   },
   "ocr-searchable": {
     longDescription:
-      "Make scanned PDFs searchable and copyable — text is recognized from the images and added as an invisible layer, so you can search, select and copy the words while the original scan looks untouched.",
+      "Make scanned PDFs searchable and copyable. Upload a scanned document (from a scanner, phone camera, or photocopier) or any PDF where text is an image rather than real text. The tool recognizes the text and adds an invisible layer — the visual appearance stays the same, but you can now search, select and copy the words.",
     steps: [
-      "Upload a scanned or photographed PDF.",
-      "Run Searchable OCR.",
+      "Upload a PDF where the text is an image (scan, photo, or print-to-PDF).",
+      "Run Searchable OCR — each page is analyzed for text.",
       "Download the same-looking PDF — but now with selectable, searchable text.",
     ],
     faq: [
+      {
+        q: "What kind of file should I upload?",
+        a: "Any scanned PDF where you can see text but can't select or search it. This includes files scanned with a flatbed scanner, photos of documents, or PDFs created from photocopiers. If you can already select and copy text in the PDF, you don't need this tool.",
+      },
       {
         q: "Is the original image changed?",
         a: "No — the scanned image stays exactly as it was. Only an invisible searchable text layer is added on top.",
       },
       {
         q: "Which languages are supported?",
-        a: "OCR works best with Latin scripts (English). Text is recognized with AI-powered vision and placed with per-word accuracy.",
+        a: "OCR works best with Latin scripts (English). Hindi, Bengali and other scripts are also supported via AI-powered vision. Text is recognized and placed with per-word accuracy.",
       },
     ],
   },

@@ -1,4 +1,4 @@
-import { Github } from "lucide-react";
+import Link from "next/link";
 
 export default function Footer() {
   return (
@@ -9,9 +9,9 @@ export default function Footer() {
           <span>AI Document Studio — the operating system for documents.</span>
         </div>
         <div className="flex items-center gap-5">
-          <a href="#" className="transition hover:text-slate-300">Privacy</a>
-          <a href="#" className="transition hover:text-slate-300">Terms</a>
-          <Github className="h-4 w-4 transition hover:text-slate-300" />
+          <Link href="/privacy" className="transition hover:text-slate-300">Privacy</Link>
+          <Link href="/terms" className="transition hover:text-slate-300">Terms</Link>
+          <Link href="/disclaimer" className="transition hover:text-slate-300">Disclaimer</Link>
         </div>
       </div>
     </footer>

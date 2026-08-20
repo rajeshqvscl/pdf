@@ -8,6 +8,7 @@ import {
   Building2,
   Lock,
   Zap,
+  AlertTriangle,
 } from "lucide-react";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
@@ -50,9 +51,9 @@ const PLANS = [
   },
   {
     name: "Premium",
-    price: "₹249",
+    price: "₹249 / $3",
     period: "/month",
-    note: "₹2,990 billed annually — save 17%",
+    note: null as string | null,
     features: ["Unlimited tasks", "500 MB files", "All AI tools", "OCR", "Batch processing", "Priority queue"],
     cta: "Go Premium",
     highlight: true,
@@ -107,6 +108,20 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* AI Disclaimer Banner */}
+      <div className="mx-auto max-w-3xl px-4 pb-6">
+        <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" />
+            <p className="text-[13px] leading-relaxed text-slate-400">
+              <strong className="text-amber-300">Disclaimer:</strong> AI-powered features may produce
+              inaccurate or incomplete results. Always verify AI-generated content independently.
+              See our <Link href="/disclaimer" className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">full disclaimer</Link> for details.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Tools grid — the main attraction, iLovePDF style */}
       <div id="tools">
         <ToolsGrid />
@@ -154,11 +169,6 @@ export default function Landing() {
                 </span>
               )}
               <div className="flex items-center gap-2">
-                {p.name === "Enterprise" ? (
-                  <Building2 className="h-5 w-5 text-indigo-300" />
-                ) : (
-                  <IndianRupee className="h-5 w-5 text-indigo-300" />
-                )}
                 <h3 className="text-sm font-semibold text-white">{p.name}</h3>
               </div>
               <div className="mt-4 flex items-baseline gap-1">
@@ -196,6 +206,20 @@ export default function Landing() {
           ))}
         </div>
       </section>
+
+      {/* AI Disclaimer Banner — bottom */}
+      <div className="mx-auto max-w-3xl px-4 pb-6">
+        <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" />
+            <p className="text-[13px] leading-relaxed text-slate-400">
+              <strong className="text-amber-300">Disclaimer:</strong> AI-powered features may produce
+              inaccurate or incomplete results. Always verify AI-generated content independently.
+              See our <Link href="/disclaimer" className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">full disclaimer</Link> for details.
+            </p>
+          </div>
+        </div>
+      </div>
 
       <Footer />
     </main>

@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import tempfile
+import threading
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from fastapi.testclient import TestClient
 
@@ -73,6 +77,69 @@ def make_png() -> bytes:
     return buf.getvalue()
 
 
+def check_html_to_pdf() -> None:
+    """HTML -> PDF: serve a styled page and verify a styled PDF comes back."""
+    import asyncio
+    from app.services.convert_service import html_to_pdf
+
+    tmp = tempfile.mkdtemp()
+    with open(os.path.join(tmp, "st.css"), "w", encoding="utf-8") as f:
+        f.write("body { font-family: sans-serif; } .hero { color: #111; background: #ddd; }")
+    with open(os.path.join(tmp, "page.html"), "w", encoding="utf-8") as f:
+        f.write(
+            '<!doctype html><html><head><link rel="stylesheet" href="st.css"></head>'
+            '<body><div class="hero">Hello Styled World</div></body></html>'
+        )
+
+    class _Handler(SimpleHTTPRequestHandler):
+        def __init__(self, *a, **kw):
+            super().__init__(*a, directory=tmp, **kw)
+
+    server = ThreadingHTTPServer(("127.0.0.1", 8199), _Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        r = client.post("/api/convert/html-to-pdf", data={"url": "http://127.0.0.1:8199/page.html"})
+        ok = r.status_code == 200 and r.content.startswith(b"%PDF") and len(r.content) > 2000
+        if ok:
+            passes.append("html-to-pdf")
+            print(f"  OK html-to-pdf ({r.status_code}, {len(r.content)} bytes)")
+        else:
+            fails.append(f"html-to-pdf: status={r.status_code}")
+            print(f"  FAIL html-to-pdf ({r.status_code})")
+    finally:
+        server.shutdown()
+
+
+def check_translate() -> None:
+    """Translate needs an LLM key; skip cleanly when none is configured."""
+    from app import config
+    if not config.ai_available():
+        print("  SKIP translate (no AI key configured)")
+        return
+    import pymupdf
+    buf = io.BytesIO()
+    d = pymupdf.open()
+    p = d.new_page()
+    p.insert_text((72, 100), "Quarterly revenue grew twenty percent this quarter.")
+    p.insert_text((72, 130), "The team added new employees in Bengaluru.")
+    d.save(buf)
+    src = buf.getvalue()
+    r = client.post(
+        "/api/convert/translate",
+        files={"file": ("src.pdf", src, "application/pdf")},
+        data={"lang": "hi"},
+    )
+    ok = r.status_code == 200 and r.content.startswith(b"%PDF") and "X-Tool-Report" in r.headers
+    report = json.loads(r.headers["X-Tool-Report"]) if ok else {}
+    ok = ok and report.get("lines_translated", 0) > 0
+    if ok:
+        passes.append("translate")
+        print(f"  OK translate ({r.status_code}, {report.get('lines_translated')} lines)")
+    else:
+        fails.append(f"translate: status={r.status_code} report={report}")
+        print(f"  FAIL translate ({r.status_code}) {r.content[:120]!r}")
+
+
 def main() -> None:
     pdf = make_pdf()
     pdf3 = make_pdf(3)
@@ -89,7 +156,14 @@ def main() -> None:
     r = client.post("/api/convert/split", files=files3, data={"ranges": "1,2-3"})
     check("split", r.status_code, r.content)
     r = client.post("/api/convert/compress", files=files3, data={"quality": "60"})
-    check("compress", r.status_code, r.content)
+    if r.status_code == 200 and r.content and len(r.content) < len(pdf3):
+        passes.append("compress (size reduced)")
+        print(f"  OK compress ({len(pdf3)} -> {len(r.content)} bytes)")
+    elif r.status_code == 200 and r.content:
+        fails.append(f"compress: output not smaller ({len(pdf3)} -> {len(r.content)})")
+        print(f"  FAIL compress: output not smaller ({len(pdf3)} -> {len(r.content)})")
+    else:
+        check("compress", r.status_code, r.content)
     r = client.post("/api/convert/rotate", files=files, data={"degrees": "90"})
     check("rotate", r.status_code, r.content)
     r = client.post("/api/convert/watermark", files=files, data={"text": "CONFIDENTIAL"})
@@ -129,7 +203,12 @@ def main() -> None:
             fails.append(f"pdf-to-pdfa/{level}: status={r.status_code}")
             print(f"  FAIL pdf-to-pdfa/{level} ({r.status_code})")
     r = client.post("/api/convert/pdf-to-pdfa", files=files, data={"level": "bad"})
-    check("pdf-to-pdfa/invalid-level-rejected", r.status_code, b"")
+    if r.status_code == 400:
+        passes.append("pdf-to-pdfa/invalid-level-rejected")
+        print(f"  OK pdf-to-pdfa/invalid-level-rejected ({r.status_code} rejected as expected)")
+    else:
+        fails.append(f"pdf-to-pdfa/invalid-level-rejected: status={r.status_code}")
+        print(f"  FAIL pdf-to-pdfa/invalid-level-rejected ({r.status_code})")
 
     r = client.post("/api/convert/protect", files=files, data={"password": "secret123"})
     check("protect", r.status_code, r.content)
@@ -152,6 +231,9 @@ def main() -> None:
     check("ai/extract", r.status_code, r.content)
     r = client.post("/api/ai/chat", files=files, data={"question": "What is the total?"})
     check("ai/chat", r.status_code, r.content)
+
+    check_html_to_pdf()
+    check_translate()
 
     print(f"\n{len(passes)} passed, {len(fails)} failed")
     for f in fails:

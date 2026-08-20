@@ -40,9 +40,9 @@ const PLANS = [
     name: "Premium",
     tagline: "Best for advanced use",
     icon: Sparkles,
-    price: "₹249",
+    price: "₹249 / $3",
     period: "/month",
-    note: "₹2,990 billed annually — save 17%",
+    note: null as string | null,
     features: [
       "Unlimited document processing",
       "500 MB files per task",
@@ -212,7 +212,6 @@ export default function PricingPage() {
                   </span>
                 )}
                 <div className="flex items-center gap-2">
-                  <p.icon className={`h-5 w-5 ${p.highlight ? "text-indigo-300" : "text-slate-300"}`} />
                   <h3 className="text-sm font-semibold text-white">{p.name}</h3>
                   <span className="ml-auto text-[11px] text-slate-500">{p.tagline}</span>
                 </div>

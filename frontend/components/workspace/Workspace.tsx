@@ -53,6 +53,7 @@ import {
 } from "@/lib/clientPdf";
 import SignaturePad from "./SignaturePad";
 import EditPdfEditor from "./EditPdfEditor";
+import CropEditor from "./CropEditor";
 import ExtractPages from "./ExtractPages";
 import ScanToPdf from "./ScanToPdf";
 import FormsFiller from "./FormsFiller";
@@ -246,7 +247,18 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
         break;
       }
       case "images-to-pdf": {
-        const bytes = await imagesToPdf(f);
+        // Build ordered files from mergeOrder if available
+        let orderedFiles = f;
+        if (mergeOrder && mergeOrder.length > 0) {
+          const byId = new Map(files.map((x) => [x.id, x]));
+          orderedFiles = mergeOrder
+            .map((o) => {
+              const sf = byId.get(o.fileId);
+              return sf?.file ?? null;
+            })
+            .filter((x): x is File => x !== null);
+        }
+        const bytes = await imagesToPdf(orderedFiles);
         downloadBlob(blobFromBytes(bytes, "application/pdf"), outputName(toolId, name));
         break;
       }
@@ -565,8 +577,9 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                   />
                 </div>
                 <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-                  Paste any public webpage URL — the server fetches the page and renders it to PDF.
-                  Pages that need JavaScript or logins may not render fully.
+                  Paste any public webpage URL — the server renders it in a real browser
+                  engine, so the PDF looks exactly like the live site. Pages behind a
+                  login can't be captured.
                 </p>
               </div>
             ) : (
@@ -589,8 +602,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
               />
             )}
 
-            {/* merge + organize page reorder */}
-            {(toolId === "merge" || toolId === "organize") && files.length > 0 && (
+            {/* merge + organize + images-to-pdf page reorder */}
+            {(toolId === "merge" || toolId === "organize" || toolId === "images-to-pdf") && files.length > 0 && (
               <PageReorder files={files} onChange={setMergeOrder} />
             )}
 
@@ -655,28 +668,6 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
-              )}
-              {toolId === "crop" && (
-                <div className="grid grid-cols-2 gap-3">
-                  {[
-                    { key: "top", label: "Top %" },
-                    { key: "bottom", label: "Bottom %" },
-                    { key: "left", label: "Left %" },
-                    { key: "right", label: "Right %" },
-                  ].map((m) => (
-                    <ParamRow key={m.key} label={m.label}>
-                      <input
-                        type="number"
-                        min={0}
-                        max={90}
-                        value={params[m.key] ?? ""}
-                        onChange={(e) => setParams((p) => ({ ...p, [m.key]: e.target.value }))}
-                        placeholder="0"
-                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
-                      />
-                    </ParamRow>
-                  ))}
-                </div>
               )}
               {toolId === "redact" && (
                 <ParamRow label="Text to redact (comma separated)">
@@ -833,6 +824,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
 
             {toolId === "edit" && files.length > 0 ? (
               <EditPdfEditor key={files[0].id} file={files[0].file} />
+            ) : toolId === "crop" && files.length > 0 ? (
+              <CropEditor key={files[0].id} file={files[0].file} />
             ) : toolId === "extract-pages" && files.length > 0 ? (
               <ExtractPages key={files[0].id} file={files[0].file} />
             ) : toolId === "pdf-forms" && files.length > 0 ? (

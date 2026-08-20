@@ -12,3 +12,5 @@ Pillow>=10.4
 reportlab>=4.2
 httpx>=0.27
 python-dotenv>=1.0
+# Optional: pixel-perfect HTML → PDF (full CSS/JS). Install + `playwright install chromium`:
+# playwright>=1.44

@@ -15,6 +15,8 @@ import {
   applyEditsToPdf,
   extractPagesToPdf,
   extractPagesToZip,
+  watermarkPdf,
+  cropPdf,
   type PdfEditElement,
 } from "../lib/clientPdf.ts";
 
@@ -127,6 +129,31 @@ async function main() {
   check("extractPagesToPdf keeps only pages 1 & 3", exDoc.getPageCount() === 2, `got ${exDoc.getPageCount()}`);
   const exZip = await extractPagesToZip(originalFile, [1, 3]);
   check("extractPagesToZip returns zip bytes", exZip.length > 0 && exZip[0] === 0x50, `got ${exZip.length} bytes`);
+
+  // --- watermark: valid PDF, every page stamped, even across bands ---
+  const wm = await watermarkPdf(originalFile, "CONFIDENTIAL", 0.35);
+  const wmDoc = await PDFDocument.load(wm);
+  check("watermarkPdf keeps all pages", wmDoc.getPageCount() === 3, `got ${wmDoc.getPageCount()}`);
+  const wmText = await extractText(fileFrom(wm, "wm.pdf"));
+  check(
+    "watermarkPdf stamps text on multiple pages",
+    wmText.includes("CONFIDENTIAL"),
+    `got: ${JSON.stringify(wmText.slice(-80))}`,
+  );
+
+  // --- crop: margins (top/bottom/left/right %) shrink the page cropBox ---
+  const cropped = await cropPdf(originalFile, { top: 10, bottom: 5, left: 5, right: 15 });
+  const crDoc = await PDFDocument.load(cropped);
+  check("cropPdf keeps all pages", crDoc.getPageCount() === 3, `got ${crDoc.getPageCount()}`);
+  const cr0 = crDoc.getPage(0);
+  const crBox = cr0.getCropBox();
+  check(
+    "cropPdf sets cropBox to selected region",
+    Math.round(crBox.x) === 20 && Math.round(crBox.y) === 30 && Math.round(crBox.width) === 320 && Math.round(crBox.height) === 510,
+    `got x=${crBox.x} y=${crBox.y} w=${crBox.width} h=${crBox.height} (expect 20,30,320,510)`,
+  );
+  const crText = await extractText(fileFrom(cropped, "cropped.pdf"));
+  check("cropPdf keeps page text", crText.includes("Page 1 content"), `got: ${JSON.stringify(crText.slice(0, 80))}`);
 
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail === 0 ? 0 : 1);

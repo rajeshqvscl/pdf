@@ -47,10 +47,10 @@ async def ocr(file: UploadFile = File(...)):
 @router.post("/detect")
 async def detect(file: UploadFile = File(...)):
     src = await _save(file)
-    text = ai_service._extract_text(src)
-    if not text.strip():
-        raise HTTPException(422, "No text found. Try OCR first.")
-    return ai_service.detect_document(text)
+    try:
+        return await ai_service.detect_pdf(src)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
 
 
 @router.post("/summarize")
