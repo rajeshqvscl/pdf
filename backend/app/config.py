@@ -1,4 +1,4 @@
-"""Central configuration for the AI Document Studio backend."""
+"""Central configuration for the QV Convertly backend."""
 from __future__ import annotations
 
 import os

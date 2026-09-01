@@ -136,7 +136,7 @@ const FAQS = [
   },
   {
     q: "Why should I upgrade to Premium?",
-    a: "Premium unlocks unlimited document processing, larger files, the full AI suite (summary, chat with citations, OCR, structured extraction), batch processing, digital signatures and priority support. It's the complete AI Document Studio experience.",
+    a: "Premium unlocks unlimited document processing, larger files, the full AI suite (summary, chat with citations, OCR, structured extraction), batch processing, digital signatures and priority support. It's the complete QV Convertly experience.",
   },
   {
     q: "Can I switch plans if my needs change?",
@@ -151,7 +151,7 @@ const FAQS = [
     a: "Yes, we issue a tax invoice on all paid plans. For Enterprise, we support centralized billing — put every teammate on one invoice and add or remove seats as you scale.",
   },
   {
-    q: "Is my data safe with AI Document Studio?",
+    q: "Is my data safe with QV Convertly?",
     a: "Completely. Basic tools run entirely in your browser — files never touch a server. AI features are processed over AES-256 encrypted connections, never retained, and fully GDPR-compliant.",
   },
 ];
@@ -332,7 +332,7 @@ export default function PricingPage() {
       {/* Social proof stats */}
       <section className="mx-auto max-w-6xl px-4 py-16">
         <div className="glass rounded-3xl p-8 sm:p-12">
-          <p className="text-center text-sm text-slate-400">Join the professionals trusting AI Document Studio</p>
+          <p className="text-center text-sm text-slate-400">Join the professionals trusting QV Convertly</p>
           <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {[
               { value: "#1", label: "most-used client-side document studio" },
@@ -425,7 +425,7 @@ export default function PricingPage() {
         <div className="glass relative overflow-hidden rounded-3xl p-10 text-center sm:p-14">
           <div className="absolute inset-0 -z-10 bg-gradient-to-br from-indigo-500/15 to-cyan-400/10" />
           <h2 className="mx-auto max-w-2xl text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Empower your business with <span className="grad-text">AI Document Studio</span>
+            Empower your business with <span className="grad-text">QV Convertly</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-400">
             Streamline document workflows, speed up approvals and work smarter as a team.

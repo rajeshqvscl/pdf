@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Disclaimer — AI Document Studio",
+  title: "Disclaimer — QV Convertly",
   description:
-    "AI Document Studio disclaimer. AI-generated content may contain errors. Read our limitations of liability and accuracy disclaimers.",
+    "QV Convertly disclaimer. AI-generated content may contain errors. Read our limitations of liability and accuracy disclaimers.",
 };
 
 export default function DisclaimerPage() {
@@ -57,7 +57,7 @@ export default function DisclaimerPage() {
               1. General Information
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-slate-400">
-              The information and tools provided on AI Document Studio are for
+              The information and tools provided on QV Convertly are for
               general informational and utility purposes only. While we strive to
               keep the Service accurate and up-to-date, we make no representations
               or warranties of any kind about the completeness, accuracy,

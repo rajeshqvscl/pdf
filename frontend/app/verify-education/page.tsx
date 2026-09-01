@@ -6,7 +6,7 @@ import Footer from "@/components/landing/Footer";
 import EducationVerificationForm from "@/components/verify/EducationVerificationForm";
 
 export const metadata: Metadata = {
-  title: "Verify Education Status — AI Document Studio",
+  title: "Verify Education Status — QV Convertly",
   description:
     "Students and educators can verify their education status to get a full year of Premium for free. Submit your institution details and proof of enrollment.",
 };

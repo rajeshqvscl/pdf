@@ -1,0 +1,5 @@
+Collecting pypandoc-binary
+  Using cached pypandoc_binary-1.17-py3-none-win_amd64.whl.metadata (18 kB)
+Using cached pypandoc_binary-1.17-py3-none-win_amd64.whl (40.9 MB)
+Installing collected packages: pypandoc-binary
+Successfully installed pypandoc-binary-1.17

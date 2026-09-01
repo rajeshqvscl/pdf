@@ -3,19 +3,19 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — AI Document Studio",
+  title: "Privacy Policy — QV Convertly",
   description:
-    "AI Document Studio privacy policy. Learn how we collect, use, store and protect your personal data. GDPR-compliant, privacy-first.",
+    "QV Convertly privacy policy. Learn how we collect, use, store and protect your personal data. GDPR-compliant, privacy-first.",
 };
 
 const SECTIONS = [
   {
     title: "1. Introduction",
-    body: `AI Document Studio ("we", "us", or "our") is committed to protecting your privacy and securing your personal data. This Privacy Policy explains how we collect, use, store, and protect your information when you use our website, tools, and services (collectively, the "Service"). By using the Service, you agree to the practices described in this policy.`,
+    body: `QV Convertly ("we", "us", or "our") is committed to protecting your privacy and securing your personal data. This Privacy Policy explains how we collect, use, store, and protect your information when you use our website, tools, and services (collectively, the "Service"). By using the Service, you agree to the practices described in this policy.`,
   },
   {
     title: "2. Data Controller",
-    body: `AI Document Studio is the data controller responsible for your personal data. If you have any questions about this Privacy Policy or our data practices, please contact us at info@qvscl.com or call us at +91 870 034 5894.`,
+    body: `QV Convertly is the data controller responsible for your personal data. If you have any questions about this Privacy Policy or our data practices, please contact us at info@qvscl.com or call us at +91 870 034 5894.`,
   },
   {
     title: "3. Information We Collect",

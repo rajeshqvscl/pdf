@@ -470,7 +470,7 @@ export default function EducationVerificationForm() {
                 />
                 <span className="text-xs leading-relaxed text-slate-400">
                   I confirm the details above are accurate and authorize{" "}
-                  <span className="font-medium text-slate-200">AI Document Studio</span> to verify my
+                  <span className="font-medium text-slate-200">QV Convertly</span> to verify my
                   education status with the institution. My documents are used only for this
                   verification and never shared.
                 </span>

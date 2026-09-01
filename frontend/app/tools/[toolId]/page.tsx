@@ -16,9 +16,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { toolId } = await params;
   const tool = TOOLS.find((t) => t.id === toolId);
-  if (!tool) return { title: "Tool not found — AI Document Studio" };
+  if (!tool) return { title: "Tool not found — QV Convertly" };
   return {
-    title: `${tool.name} — AI Document Studio`,
+    title: `${tool.name} — QV Convertly`,
     description: `${tool.description}. Free, privacy-first and processed in your browser.`,
   };
 }

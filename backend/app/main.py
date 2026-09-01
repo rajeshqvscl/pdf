@@ -1,4 +1,4 @@
-"""AI Document Studio — FastAPI backend entrypoint."""
+"""QV Convertly — FastAPI backend entrypoint."""
 from __future__ import annotations
 
 import time
@@ -34,7 +34,7 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(
-    title="AI Document Studio API",
+    title="QV Convertly API",
     version="0.1.0",
     description="Universal document conversion + AI document intelligence platform.",
     lifespan=lifespan,

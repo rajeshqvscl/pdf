@@ -5,7 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
-  title: "AI Document Studio — Upload anything. AI does the rest.",
+  title: "QV Convertly — Upload anything. AI does the rest.",
   description:
     "Universal document conversion, OCR, AI summaries, chat with citations and structured extraction — all in one privacy-first platform.",
   icons: {

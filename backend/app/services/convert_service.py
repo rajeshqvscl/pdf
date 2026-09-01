@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -20,7 +21,7 @@ import pymupdf
 import pdfplumber
 from docx import Document as DocxDocument
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Inches, Pt
+from docx.shared import Inches, Pt, RGBColor
 from openpyxl import Workbook
 from PIL import Image
 from pypdf import PdfReader, PdfWriter
@@ -44,6 +45,51 @@ def _page_count(path: str | Path) -> int:
         return doc.page_count
 
 
+def _find_soffice() -> str | None:
+    """Locate LibreOffice's soffice binary on PATH or common Windows install
+    paths. Returns the executable path or None."""
+    found = shutil.which("libreoffice") or shutil.which("soffice")
+    if found:
+        return found
+    candidates = [
+        Path("C:/Program Files/LibreOffice/program/soffice.exe"),
+        Path("C:/Program Files (x86)/LibreOffice/program/soffice.exe"),
+        Path(os.environ.get("PROGRAMFILES", ""), "LibreOffice/program/soffice.exe"),
+        Path(os.environ.get("PROGRAMFILES(X86)", ""), "LibreOffice/program/soffice.exe"),
+    ]
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return None
+
+
+def _soffice_convert(src: str | Path, target_fmt: str, out: Path) -> Path:
+    """Convert a document with LibreOffice headless. Uses a scratch dir so the
+    produced file never collides with an existing output path."""
+    soffice = _find_soffice()
+    if not soffice:
+        raise ValueError(UNSUPPORTED)
+    scratch = OUTPUT_DIR / uuid.uuid4().hex
+    scratch.mkdir(parents=True, exist_ok=True)
+    try:
+        subprocess.run(
+            [soffice, "--headless", "--convert-to", target_fmt, "--outdir", str(scratch), str(src)],
+            check=True,
+            capture_output=True,
+            timeout=180,
+        )
+        produced = next(scratch.glob(f"{Path(src).stem}.*"), None)
+        if produced is None or not produced.exists() or produced.stat().st_size == 0:
+            raise ValueError(UNSUPPORTED)
+        return produced.rename(out)
+    except subprocess.TimeoutExpired:
+        raise ValueError("Conversion timed out — the document may be too complex.")
+    except subprocess.CalledProcessError as e:
+        raise ValueError(f"LibreOffice could not process this file: {e.stderr[:200]}")
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def _out(name: str) -> Path:
     """Unique output path so concurrent requests never collide."""
     return OUTPUT_DIR / f"{uuid.uuid4().hex[:10]}_{name}"
@@ -58,74 +104,245 @@ def _zip_files(files: list[str | Path], zip_name: str) -> Path:
 
 
 # --------------------------------------------------------------------------
+# Marker helper — ML-based PDF → markdown extraction
+# --------------------------------------------------------------------------
+def _marker_to_markdown(pdf_path: str) -> str | None:
+    """Use marker-pdf to extract structured markdown from a PDF.
+    Returns the markdown string or None on failure."""
+    import subprocess, tempfile, shutil, glob
+    marker_bin = shutil.which("marker_single")
+    if not marker_bin:
+        return None
+    tmpdir = tempfile.mkdtemp(prefix="marker_")
+    try:
+        subprocess.run(
+            [marker_bin, pdf_path, "--disable_ocr", "--output_format", "markdown",
+             "--output_dir", tmpdir],
+            check=True, capture_output=True, timeout=300,
+        )
+        md_files = glob.glob(os.path.join(tmpdir, "**", "*.md"), recursive=True)
+        if md_files:
+            return Path(md_files[0]).read_text(encoding="utf-8")
+    except Exception:
+        pass
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+    return None
+
+
+# --------------------------------------------------------------------------
+# DOCX post-processing — fix common pdf2docx issues
+# --------------------------------------------------------------------------
+def _postprocess_docx(docx_path: str | Path) -> None:
+    """Fix tab-separated merged text in paragraphs. Does NOT touch tables
+    (merged-cell tables break when modified via python-docx)."""
+    from docx import Document as _Doc
+    doc = _Doc(str(docx_path))
+    changed = False
+
+    # Fix tab-separated merged text — replace \t with \n so text wraps
+    # instead of sitting on one line
+    for para in doc.paragraphs:
+        if "\t" in para.text:
+            para.text = para.text.replace("\t", "\n")
+            changed = True
+
+    if changed:
+        doc.save(str(docx_path))
+
+
+# --------------------------------------------------------------------------
 # Conversions
 # --------------------------------------------------------------------------
 def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
-    """PDF -> DOCX. Reconstructs paragraphs, headings, tables and images
-    using pdfplumber + PyMuPDF extraction. Good fidelity for MVP; Docling
-    can be swapped in later for near-perfect layout preservation."""
-    doc = DocxDocument()
+    """PDF -> DOCX. Uses pdf2docx for layout reconstruction, then
+    Docling + pandoc for ML-based extraction, then pure-Python fallback."""
+    import logging
+    _log = logging.getLogger(__name__)
     out = _out(out_name)
-    page_scale = 0.5
+
+    # --- 1. pdf2docx (best layout reconstruction for DOCX) ---
+    try:
+        from pdf2docx import Converter as _Pdf2DocxConverter
+        cv = _Pdf2DocxConverter(str(pdf_path))
+        cv.convert(str(out))
+        cv.close()
+        if out.exists() and out.stat().st_size > 0:
+            try:
+                _postprocess_docx(str(out))
+            except Exception:
+                pass
+            _log.warning("[pdf_to_word] USED: pdf2docx → %s (%d bytes)", out, out.stat().st_size)
+            return out
+    except Exception as exc:
+        _log.warning("[pdf_to_word] pdf2docx FAILED: %s", exc)
+
+    # --- 2. Docling + pandoc (ML-based fallback) ---
+    try:
+        _log.warning("[pdf_to_word] Trying docling → pandoc pipeline")
+        from docling.document_converter import DocumentConverter as _DoclingConverter
+        _conv = _DoclingConverter()
+        _result = _conv.convert(str(pdf_path))
+        _md = _result.document.export_to_markdown()
+        if _md and _md.strip():
+            import tempfile, pypandoc
+            tmp_md = tempfile.NamedTemporaryFile(suffix='.md', delete=False, mode='w', encoding='utf-8')
+            tmp_md.write(_md)
+            tmp_md.close()
+            try:
+                pypandoc.convert_file(tmp_md.name, 'docx', outputfile=str(out))
+                if out.exists() and out.stat().st_size > 0:
+                    _log.warning("[pdf_to_word] USED: docling+pandoc → %s (%d bytes)", out, out.stat().st_size)
+                    return out
+            finally:
+                import os
+                os.unlink(tmp_md.name)
+    except Exception as exc:
+        _log.warning("[pdf_to_word] docling FAILED: %s", exc)
+
+    # --- 3. Marker + pandoc (ML-based fallback 2) ---
+    try:
+        _log.warning("[pdf_to_word] Trying marker → pandoc pipeline")
+        _md = _marker_to_markdown(str(pdf_path))
+        if _md and _md.strip():
+            import tempfile, pypandoc
+            tmp_md = tempfile.NamedTemporaryFile(suffix='.md', delete=False, mode='w', encoding='utf-8')
+            tmp_md.write(_md)
+            tmp_md.close()
+            try:
+                pypandoc.convert_file(tmp_md.name, 'docx', outputfile=str(out))
+                if out.exists() and out.stat().st_size > 0:
+                    _log.warning("[pdf_to_word] USED: marker+pandoc → %s (%d bytes)", out, out.stat().st_size)
+                    return out
+            finally:
+                import os
+                os.unlink(tmp_md.name)
+    except Exception as exc:
+        _log.warning("[pdf_to_word] marker+pandoc FAILED: %s", exc)
+
+    # --- 4. Pure-Python fallback (PyMuPDF + pdfplumber) ---
+    _log.warning("[pdf_to_word] USING: pure-Python fallback")
+    doc = DocxDocument()
+
+    try:
+        doc.styles["Normal"].font.name = "Calibri"
+        doc.styles["Normal"].font.size = Pt(11)
+    except Exception:
+        pass
 
     with pymupdf.open(str(pdf_path)) as fdoc:
         with pdfplumber.open(str(pdf_path)) as pdf:
-            for pno, page in enumerate(pdf.pages, start=1):
-                # images first (top-to-bottom)
-                for img in fdoc[pno - 1].get_images(full=True):
-                    try:
-                        xref = img[0]
-                        base = fdoc.extract_image(xref)
-                        pil = Image.open(io.BytesIO(base["image"]))
-                        if pil.width < 40 or pil.height < 40:
-                            continue
-                        rect = fdoc[pno - 1].get_image_rects(xref)
-                        if not rect:
-                            continue
-                        r = rect[0]
-                        w_in = r.width * page_scale / 72
-                        h_in = r.height * page_scale / 72
-                        if w_in < 0.2 or h_in < 0.2:
-                            continue
-                        stream = io.BytesIO(base["image"])
-                        doc.add_picture(stream, width=Inches(min(w_in, 6.5)))
-                        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
-                    except Exception:
-                        continue
+            for pno in range(len(pdf.pages)):
+                page = pdf.pages[pno]
+                fpage = fdoc[pno]
 
-                tables = page.extract_tables() or []
-                if tables:
-                    for table in tables:
-                        rows = [[(c or "").replace("\n", " ") for c in row] for row in table]
-                        rows = [r for r in rows if any(cell.strip() for cell in r)]
+                table_bboxes: list[tuple[float, float, float, float]] = []
+                try:
+                    detected = page.find_tables()
+                    table_list = detected if isinstance(detected, list) else detected.tables
+                    for tbl in table_list:
+                        rows_data = tbl.extract()
+                        rows = [[(c or "").replace("\n", " ").strip() for c in row]
+                                for row in rows_data]
+                        rows = [r for r in rows if any(c for c in r)]
                         if not rows:
                             continue
-                        t = doc.add_table(rows=len(rows), cols=max(len(r) for r in rows))
-                        t.style = "Light Grid Accent 1"
+                        ncols = max(len(r) for r in rows)
+                        t = doc.add_table(rows=len(rows), cols=ncols)
+                        t.style = "Table Grid"
                         for ri, row in enumerate(rows):
                             for ci, cell in enumerate(row):
-                                if ci < len(t.rows[ri].cells):
+                                if ci < ncols:
                                     t.rows[ri].cells[ci].text = cell
                         doc.add_paragraph()
+                        table_bboxes.append(tbl.bbox)
+                except Exception:
+                    pass
 
-                # text blocks in reading order
-                for block in page.extract_text_lines():
-                    text = block["text"].strip()
-                    if not text:
+                try:
+                    blocks = fpage.get_text("dict", sort=True).get("blocks", [])
+                except Exception:
+                    blocks = []
+
+                for block in blocks:
+                    btype = block.get("type", 0)
+
+                    if btype == 1:
+                        try:
+                            img_data = block.get("image")
+                            if img_data and isinstance(img_data, bytes) and len(img_data) > 100:
+                                bbox = block["bbox"]
+                                w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+                                if w > 30 and h > 30:
+                                    width_in = min(w / 72, 6.5)
+                                    stream = io.BytesIO(img_data)
+                                    pil = Image.open(stream)
+                                    if pil.width > 20 and pil.height > 20:
+                                        doc.add_picture(io.BytesIO(img_data),
+                                                        width=Inches(width_in))
+                                        doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        except Exception:
+                            pass
                         continue
-                    size = block.get("size", 10) or 10
-                    bold = "fontname" in block and "Bold" in block.get("fontname", "")
-                    p = doc.add_paragraph()
-                    run = p.add_run(text)
-                    if size >= 15 and bold:
-                        p.style = doc.styles["Heading 1"]
-                    elif size >= 12.5:
-                        p.style = doc.styles["Heading 2"]
-                    elif bold:
-                        run.bold = True
-                    if block.get("upright") is False:
-                        run.italic = True
-        doc.save(str(out))
+
+                    if btype != 0:
+                        continue
+
+                    bx0, by0, bx1, by1 = block["bbox"]
+                    if any(
+                        bx0 >= tb[0] - 5 and by0 >= tb[1] - 5
+                        and bx1 <= tb[2] + 5 and by1 <= tb[3] + 5
+                        for tb in table_bboxes
+                    ):
+                        continue
+
+                    for line in block.get("lines", []):
+                        spans = line.get("spans", [])
+                        if not spans:
+                            continue
+                        line_text = "".join(s["text"] for s in spans)
+                        if not line_text.strip():
+                            continue
+                        max_size = max(s.get("size", 10) for s in spans)
+                        is_bold = any(
+                            "Bold" in s.get("font", "") or "bold" in s.get("font", "")
+                            for s in spans
+                        )
+                        p = doc.add_paragraph()
+                        for s in spans:
+                            text = s["text"]
+                            if not text:
+                                continue
+                            run = p.add_run(text)
+                            run.font.size = Pt(s.get("size", 10))
+                            fn = s.get("font", "")
+                            if "Bold" in fn or "bold" in fn:
+                                run.bold = True
+                            if "Italic" in fn or "italic" in fn or "Oblique" in fn:
+                                run.italic = True
+                            clr = s.get("color", 0)
+                            if clr and clr != 0:
+                                r = (clr >> 16) & 0xFF
+                                g = (clr >> 8) & 0xFF
+                                b = clr & 0xFF
+                                try:
+                                    run.font.color.rgb = RGBColor(r, g, b)
+                                except Exception:
+                                    pass
+                            base_fn = fn.split(",")[0].split("+")[-1] if fn else ""
+                            if base_fn:
+                                try:
+                                    run.font.name = base_fn
+                                except Exception:
+                                    pass
+                        if max_size >= 20:
+                            p.style = doc.styles["Heading 1"]
+                        elif max_size >= 15 and is_bold:
+                            p.style = doc.styles["Heading 2"]
+                        elif max_size >= 13 and is_bold:
+                            p.style = doc.styles["Heading 3"]
+
+    doc.save(str(out))
     return out
 
 
@@ -533,21 +750,16 @@ def _docx_to_pdf_pure(docx_path: str | Path, out: Path) -> Path:
 
 
 def word_to_pdf(docx_path: str | Path, out_name: str = "converted.pdf") -> Path:
-    """DOCX -> PDF. Tries LibreOffice, then MS Word (docx2pdf), then a
-    pure-Python renderer (python-docx + reportlab) so it works everywhere."""
+    """DOCX -> PDF. Tries LibreOffice (pixel-perfect layout), then MS Word
+    (docx2pdf), then a pure-Python renderer so it works everywhere."""
     out = _out(out_name)
     src = str(docx_path)
-    so = shutil.which("libreoffice") or shutil.which("soffice")
-    if so:
-        subprocess.run(
-            [so, "--headless", "--convert-to", "pdf", "--outdir", str(OUTPUT_DIR), src],
-            check=True,
-            capture_output=True,
-            timeout=120,
-        )
-        produced = OUTPUT_DIR / (Path(src).stem + ".pdf")
-        if produced.exists():
-            return produced.rename(out)
+    soffice = _find_soffice()
+    if soffice:
+        try:
+            return _soffice_convert(src, "pdf", out)
+        except Exception:
+            pass  # fall through to docx2pdf / pure renderer
     try:
         import docx2pdf  # requires MS Word on Windows
 
@@ -563,11 +775,20 @@ def word_to_pdf(docx_path: str | Path, out_name: str = "converted.pdf") -> Path:
 
 
 def excel_to_pdf(xlsx_path: str | Path, out_name: str = "converted.pdf") -> Path:
-    """XLSX -> PDF using openpyxl + reportlab (pure Python, no office suite).
-    Auto-sizes columns and paginates when content overflows a page."""
+    """XLSX -> PDF. Prefers LibreOffice (pixel-perfect layout, real fonts,
+    column widths, print settings); falls back to a pure-Python
+    openpyxl + reportlab renderer when no office suite is available."""
     from openpyxl import load_workbook
 
-    src = load_workbook(str(xlsx_path), data_only=True)
+    src = str(xlsx_path)
+    out = _out(out_name)
+    if _find_soffice():
+        try:
+            return _soffice_convert(src, "pdf", out)
+        except Exception:
+            pass  # fall through to pure-Python renderer
+
+    wb = load_workbook(str(xlsx_path), data_only=True)
     out = _out(out_name)
     page_w, page_h = landscape(A4)
     MARGIN_X = 15 * mm
@@ -635,7 +856,7 @@ def excel_to_pdf(xlsx_path: str | Path, out_name: str = "converted.pdf") -> Path
         tbl.drawOn(c, MARGIN_X, y - h)
 
     c = rl_canvas.Canvas(str(out), pagesize=(page_w, page_h))
-    for ws in src.worksheets:
+    for ws in wb.worksheets:
         rows = list(ws.iter_rows(values_only=True))
         rows = [r for r in rows if any(v is not None for v in r)]
         if not rows:
@@ -663,21 +884,15 @@ def excel_to_pdf(xlsx_path: str | Path, out_name: str = "converted.pdf") -> Path
 
 
 def ppt_to_pdf(pptx_path: str | Path, out_name: str = "converted.pdf") -> Path:
-    """PPTX -> PDF. Tries LibreOffice first for pixel-perfect output, then falls
+    """PPTX -> PDF. Prefers LibreOffice (pixel-perfect output), then falls
     back to a pure-Python layout (text, tables and pictures) via python-pptx."""
     out = _out(out_name)
     src = str(pptx_path)
-    so = shutil.which("libreoffice") or shutil.which("soffice")
-    if so:
-        subprocess.run(
-            [so, "--headless", "--convert-to", "pdf", "--outdir", str(OUTPUT_DIR), src],
-            check=True,
-            capture_output=True,
-            timeout=120,
-        )
-        produced = OUTPUT_DIR / (Path(src).stem + ".pdf")
-        if produced.exists():
-            return produced.rename(out)
+    if _find_soffice():
+        try:
+            return _soffice_convert(src, "pdf", out)
+        except Exception:
+            pass  # fall through to pure-Python renderer
 
     # pure-python fallback (no office suite on the server)
     from pptx import Presentation
@@ -701,17 +916,22 @@ def ppt_to_pdf(pptx_path: str | Path, out_name: str = "converted.pdf") -> Path:
 
 
 def pdf_to_ppt(pdf_path: str | Path, out_name: str = "converted.pptx") -> Path:
-    """PDF -> PPTX. Extracts editable text blocks and images from each PDF page
-    into a 16:9 slide. Text is placed as editable text boxes; images are
-    embedded as pictures. Falls back to slide images when a page has no
-    extractable content."""
+    """PDF -> PPTX. Prefers LibreOffice (each PDF page becomes a slide with
+    original layout), then falls back to extracting editable text blocks and
+    images from each PDF page into a 16:9 slide."""
+    out = _out(out_name)
+    if _find_soffice():
+        try:
+            return _soffice_convert(str(pdf_path), "pptx", out)
+        except Exception:
+            pass  # fall through to the extraction path below
+
     try:
         from pptx import Presentation
         from pptx.util import Inches, Pt as PptxPt, Emu
     except ImportError:
         raise ValueError(UNSUPPORTED)
 
-    out = _out(out_name)
     prs = Presentation()
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)

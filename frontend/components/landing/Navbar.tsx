@@ -8,10 +8,10 @@ export default function Navbar() {
         {/* left — brand */}
         <Link href="/" className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 text-sm font-black text-white">
-            D
+            Q
           </div>
           <span className="text-[15px] font-semibold tracking-tight text-white">
-            AI Document Studio
+            QV Convertly
           </span>
         </Link>
 

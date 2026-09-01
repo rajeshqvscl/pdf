@@ -510,10 +510,10 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
             <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 text-xs font-black text-white">
-            D
+            Q
           </div>
           <div className="hidden min-w-0 sm:block">
-            <p className="truncate text-sm font-semibold text-white">AI Document Studio</p>
+            <p className="truncate text-sm font-semibold text-white">QV Convertly</p>
             <p className="truncate text-[10px] text-slate-500">Upload anything · AI does the rest</p>
           </div>
         </div>
