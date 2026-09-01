@@ -1,10 +1,7 @@
 services:
   - type: web
     name: qv-convertly
-    runtime: python
+    runtime: python@3.12.7
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    envVars:
-      - key: PYTHON_VERSION
-        value: "3.12"
