@@ -11,6 +11,7 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 import uuid
 import zipfile
 from pathlib import Path
@@ -134,18 +135,40 @@ def _marker_to_markdown(pdf_path: str) -> str | None:
 # DOCX post-processing — fix common pdf2docx issues
 # --------------------------------------------------------------------------
 def _postprocess_docx(docx_path: str | Path) -> None:
-    """Fix tab-separated merged text in paragraphs. Does NOT touch tables
-    (merged-cell tables break when modified via python-docx)."""
+    """Fix common formatting issues in converted DOCX files.
+    Does NOT touch tables (merged-cell tables break when modified via python-docx)."""
     from docx import Document as _Doc
     doc = _Doc(str(docx_path))
     changed = False
 
-    # Fix tab-separated merged text — replace \t with \n so text wraps
-    # instead of sitting on one line
+    # Fix tab-separated merged text — replace \t with space to preserve spacing
     for para in doc.paragraphs:
         if "\t" in para.text:
-            para.text = para.text.replace("\t", "\n")
+            para.text = para.text.replace("\t", " ")
             changed = True
+
+    # Remove excessive empty paragraphs (keep at most 1 between sections)
+    empty_count = 0
+    for i in range(len(doc.paragraphs) - 1, -1, -1):
+        if not doc.paragraphs[i].text.strip():
+            empty_count += 1
+            if empty_count > 1:
+                p = doc.paragraphs[i]
+                p._element.getparent().remove(p._element)
+                changed = True
+        else:
+            empty_count = 0
+
+    # Fix paragraph spacing for better readability
+    for para in doc.paragraphs:
+        if para.text.strip():
+            pf = para.paragraph_format
+            if pf.space_before is None or pf.space_before.pt > 12:
+                pf.space_before = Pt(2)
+                changed = True
+            if pf.space_after is None or pf.space_after.pt > 12:
+                pf.space_after = Pt(4)
+                changed = True
 
     if changed:
         doc.save(str(docx_path))
@@ -155,17 +178,59 @@ def _postprocess_docx(docx_path: str | Path) -> None:
 # Conversions
 # --------------------------------------------------------------------------
 def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
-    """PDF -> DOCX. Uses pdf2docx for layout reconstruction, then
-    Docling + pandoc for ML-based extraction, then pure-Python fallback."""
+    """PDF -> DOCX. Uses LibreOffice for best quality, then pdf2docx,
+    Docling + pandoc, image-based, and pure-Python fallback."""
     import logging
     _log = logging.getLogger(__name__)
     out = _out(out_name)
 
-    # --- 1. pdf2docx (best layout reconstruction for DOCX) ---
+    # --- 1. LibreOffice (best quality conversion) ---
+    try:
+        _log.warning("[pdf_to_word] Trying LibreOffice conversion")
+        
+        lo_paths = [
+            r"C:\Program Files\LibreOffice\program\soffice.exe",
+            r"C:\Program Files (x86)\LibreOffice\program\soffice.exe",
+            "/usr/bin/libreoffice",
+            "/usr/bin/soffice",
+            "/opt/libreoffice/program/soffice",
+        ]
+        soffice = None
+        for p in lo_paths:
+            if os.path.exists(p):
+                soffice = p
+                break
+        if not soffice:
+            soffice = shutil.which("soffice") or shutil.which("libreoffice")
+        
+        if soffice:
+            tmp_dir = tempfile.mkdtemp()
+            try:
+                # Convert PDF to DOCX using LibreOffice
+                cmd = [soffice, "--headless", "--convert-to", "docx", 
+                       "--outdir", tmp_dir, str(pdf_path)]
+                result = subprocess.run(cmd, capture_output=True, timeout=120)
+                if result.returncode == 0:
+                    # Find the output file
+                    pdf_name = Path(pdf_path).stem
+                    lo_out = Path(tmp_dir) / f"{pdf_name}.docx"
+                    if lo_out.exists() and lo_out.stat().st_size > 0:
+                        shutil.move(str(lo_out), str(out))
+                        _log.warning("[pdf_to_word] USED: LibreOffice → %s (%d bytes)", out, out.stat().st_size)
+                        return out
+            except Exception as exc:
+                _log.warning("[pdf_to_word] LibreOffice conversion failed: %s", exc)
+            finally:
+                shutil.rmtree(tmp_dir, ignore_errors=True)
+    except Exception as exc:
+        _log.warning("[pdf_to_word] LibreOffice FAILED: %s", exc)
+
+    # --- 2. pdf2docx (best layout reconstruction for DOCX) ---
     try:
         from pdf2docx import Converter as _Pdf2DocxConverter
         cv = _Pdf2DocxConverter(str(pdf_path))
-        cv.convert(str(out))
+        # Pass layout preservation options for better formatting
+        cv.convert(str(out), start=0, end=None)
         cv.close()
         if out.exists() and out.stat().st_size > 0:
             try:
@@ -185,7 +250,7 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
         _result = _conv.convert(str(pdf_path))
         _md = _result.document.export_to_markdown()
         if _md and _md.strip():
-            import tempfile, pypandoc
+            import pypandoc
             tmp_md = tempfile.NamedTemporaryFile(suffix='.md', delete=False, mode='w', encoding='utf-8')
             tmp_md.write(_md)
             tmp_md.close()
@@ -195,7 +260,6 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                     _log.warning("[pdf_to_word] USED: docling+pandoc → %s (%d bytes)", out, out.stat().st_size)
                     return out
             finally:
-                import os
                 os.unlink(tmp_md.name)
     except Exception as exc:
         _log.warning("[pdf_to_word] docling FAILED: %s", exc)
@@ -205,7 +269,7 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
         _log.warning("[pdf_to_word] Trying marker → pandoc pipeline")
         _md = _marker_to_markdown(str(pdf_path))
         if _md and _md.strip():
-            import tempfile, pypandoc
+            import pypandoc
             tmp_md = tempfile.NamedTemporaryFile(suffix='.md', delete=False, mode='w', encoding='utf-8')
             tmp_md.write(_md)
             tmp_md.close()
@@ -215,18 +279,69 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                     _log.warning("[pdf_to_word] USED: marker+pandoc → %s (%d bytes)", out, out.stat().st_size)
                     return out
             finally:
-                import os
                 os.unlink(tmp_md.name)
     except Exception as exc:
         _log.warning("[pdf_to_word] marker+pandoc FAILED: %s", exc)
 
-    # --- 4. Pure-Python fallback (PyMuPDF + pdfplumber) ---
+    # --- 5. Image-based conversion (each page as image in DOCX) ---
+    try:
+        _log.warning("[pdf_to_word] Trying image-based conversion")
+        doc = DocxDocument()
+        try:
+            doc.styles["Normal"].font.name = "Calibri"
+            doc.styles["Normal"].font.size = Pt(11)
+            for section in doc.sections:
+                section.top_margin = Pt(36)
+                section.bottom_margin = Pt(36)
+                section.left_margin = Pt(36)
+                section.right_margin = Pt(36)
+        except Exception:
+            pass
+
+        with pymupdf.open(str(pdf_path)) as fdoc:
+            for pno in range(len(fdoc)):
+                page = fdoc[pno]
+                # Render page as high-quality image
+                mat = pymupdf.Matrix(2, 2)  # 2x zoom for better quality
+                pix = page.get_pixmap(matrix=mat)
+                img_data = pix.tobytes("png")
+                img_stream = io.BytesIO(img_data)
+                
+                # Get page dimensions
+                rect = page.rect
+                # Convert to inches (72 points = 1 inch)
+                width_in = min(rect.width / 72, 6.5)  # Max 6.5 inches for Word
+                height_in = rect.height / 72 * (width_in / (rect.width / 72))
+                
+                # Add image to document
+                doc.add_picture(img_stream, width=Inches(width_in))
+                doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+                
+                # Add page break except for last page
+                if pno < len(fdoc) - 1:
+                    doc.add_page_break()
+        
+        if doc.paragraphs:
+            doc.save(str(out))
+            if out.exists() and out.stat().st_size > 0:
+                _log.warning("[pdf_to_word] USED: image-based → %s (%d bytes)", out, out.stat().st_size)
+                return out
+    except Exception as exc:
+        _log.warning("[pdf_to_word] image-based FAILED: %s", exc)
+
+    # --- 6. Pure-Python fallback (PyMuPDF + pdfplumber) ---
     _log.warning("[pdf_to_word] USING: pure-Python fallback")
     doc = DocxDocument()
 
     try:
         doc.styles["Normal"].font.name = "Calibri"
         doc.styles["Normal"].font.size = Pt(11)
+        # Set better default margins (1 inch = 72 points)
+        for section in doc.sections:
+            section.top_margin = Pt(72)
+            section.bottom_margin = Pt(72)
+            section.left_margin = Pt(72)
+            section.right_margin = Pt(72)
     except Exception:
         pass
 
@@ -250,10 +365,16 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                         ncols = max(len(r) for r in rows)
                         t = doc.add_table(rows=len(rows), cols=ncols)
                         t.style = "Table Grid"
+                        # Set column widths based on table bbox
+                        tbl_width = tbl.bbox[2] - tbl.bbox[0]
+                        col_width = tbl_width / ncols if ncols > 0 else Inches(1)
                         for ri, row in enumerate(rows):
                             for ci, cell in enumerate(row):
                                 if ci < ncols:
-                                    t.rows[ri].cells[ci].text = cell
+                                    cell_obj = t.rows[ri].cells[ci]
+                                    cell_obj.text = cell
+                                    # Set column width
+                                    cell_obj.width = Inches(col_width / 72)
                         doc.add_paragraph()
                         table_bboxes.append(tbl.bbox)
                 except Exception:
@@ -309,6 +430,8 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                             for s in spans
                         )
                         p = doc.add_paragraph()
+                        # Set line spacing
+                        p.paragraph_format.line_spacing = 1.15
                         for s in spans:
                             text = s["text"]
                             if not text:
@@ -335,6 +458,7 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                                     run.font.name = base_fn
                                 except Exception:
                                     pass
+                        # Apply heading styles based on font size and weight
                         if max_size >= 20:
                             p.style = doc.styles["Heading 1"]
                         elif max_size >= 15 and is_bold:
