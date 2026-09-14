@@ -74,17 +74,17 @@ export default function TermsPage() {
         {/* Back link */}
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-1.5 text-sm text-slate-400 transition hover:text-white"
+          className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to home
         </Link>
 
         {/* Header */}
-        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary sm:text-4xl">
           Terms &amp; Conditions
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted">
           Last updated: August 19, 2026
         </p>
 
@@ -92,8 +92,8 @@ export default function TermsPage() {
         <div className="mt-10 space-y-8">
           {SECTIONS.map((s) => (
             <section key={s.title}>
-              <h2 className="text-lg font-bold text-white">{s.title}</h2>
-              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-400">
+              <h2 className="text-lg font-bold text-primary">{s.title}</h2>
+              <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-muted">
                 {s.body}
               </p>
             </section>
@@ -101,7 +101,7 @@ export default function TermsPage() {
         </div>
 
         {/* Bottom nav */}
-        <div className="mt-16 flex flex-wrap gap-4 border-t border-white/5 pt-8 text-sm">
+        <div className="mt-16 flex flex-wrap gap-4 border-t border-edge pt-8 text-sm">
           <Link
             href="/privacy"
             className="text-indigo-400 transition hover:text-indigo-300"

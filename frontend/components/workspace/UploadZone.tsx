@@ -54,17 +54,17 @@ export default function UploadZone({ files, onAdd, onRemove, accept, multiple, c
         className={`group flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
           dragging
             ? "border-indigo-400 bg-indigo-500/10"
-            : "border-white/10 bg-white/[0.02] hover:border-indigo-400/50 hover:bg-indigo-500/5"
+            : "border-edge bg-surface-2 hover:border-indigo-400/50 hover:bg-indigo-500/5"
         }`}
       >
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500/25 to-cyan-400/20 text-indigo-300 transition group-hover:scale-110">
           <UploadCloud className="h-6 w-6" />
         </div>
         <div>
-          <p className="text-sm font-medium text-slate-200">
+          <p className="text-sm font-medium text-primary-soft">
             Drop your {multiple ? "files" : "file"} here
           </p>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-muted">
             or <span className="text-indigo-300 underline underline-offset-2">browse</span> — drag &amp; drop works too
           </p>
         </div>
@@ -75,7 +75,7 @@ export default function UploadZone({ files, onAdd, onRemove, accept, multiple, c
           </span>
         )}
         {clientSide === false && (
-          <span className="flex items-center gap-1.5 rounded-full border border-slate-500/25 bg-slate-500/10 px-3 py-1 text-[11px] font-medium text-slate-400">
+          <span className="flex items-center gap-1.5 rounded-full border border-edge bg-surface-2 px-3 py-1 text-[11px] font-medium text-muted">
             <Globe className="h-3 w-3" />
             Encrypted server processing
           </span>
@@ -98,18 +98,18 @@ export default function UploadZone({ files, onAdd, onRemove, accept, multiple, c
           {files.map((f) => (
             <li
               key={f.id}
-              className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.03] px-3.5 py-2.5"
+              className="flex items-center gap-3 rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5"
             >
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300">
                 <FileIcon className="h-4 w-4" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-slate-200">{f.file.name}</p>
-                <p className="text-[11px] text-slate-500">{formatSize(f.file.size)}</p>
+                <p className="truncate text-xs font-medium text-primary-soft">{f.file.name}</p>
+                <p className="text-[11px] text-muted">{formatSize(f.file.size)}</p>
               </div>
               <button
                 onClick={() => onRemove(f.id)}
-                className="rounded-md p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                className="rounded-md p-1.5 text-muted transition hover:bg-rose-500/15 hover:text-rose-400"
                 aria-label="Remove file"
               >
                 <X className="h-4 w-4" />

@@ -1,15 +1,57 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --color-ink-950: #070b14;
-  --color-ink-900: #0c1220;
-  --color-ink-800: #131b2e;
-  --color-ink-700: #1c2740;
+  /* Semantic, theme-aware tokens. Values flip via the `:root.light` override
+     defined below; components should use these instead of hardcoded colors. */
+  --color-canvas: var(--tw-canvas);
+  --color-surface: var(--tw-surface);
+  --color-surface-2: var(--tw-surface-2);
+  --color-edge: var(--tw-edge);
+  --color-ink-950: var(--tw-ink-950);
+  --color-ink-900: var(--tw-ink-900);
+  --color-ink-800: var(--tw-ink-800);
+  --color-ink-700: var(--tw-ink-700);
+  --color-primary: var(--tw-primary);
+  --color-primary-soft: var(--tw-primary-soft);
+  --color-muted: var(--tw-muted);
   --color-accent-500: #6366f1;
   --color-accent-400: #818cf8;
   --color-glow-500: #22d3ee;
   --color-glow-400: #67e8f9;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Default palette = dark (existing design). Overridden below for light mode. */
+:root {
+  color-scheme: dark;
+  --tw-canvas: #070b14;
+  --tw-surface: #0c1220;
+  --tw-surface-2: #131b2e;
+  --tw-edge: #1c2740;
+  --tw-ink-950: #070b14;
+  --tw-ink-900: #0c1220;
+  --tw-ink-800: #131b2e;
+  --tw-ink-700: #1c2740;
+  --tw-primary: #e2e8f0;
+  --tw-primary-soft: #cbd5e1;
+  --tw-muted: #94a3b8;
+}
+
+:root.light {
+  color-scheme: light;
+  --tw-canvas: #f4f6fb;
+  --tw-surface: #ffffff;
+  --tw-surface-2: #eef1f8;
+  --tw-edge: #dbe1ee;
+  --tw-ink-950: #f4f6fb;
+  --tw-ink-900: #ffffff;
+  --tw-ink-800: #eef1f8;
+  --tw-ink-700: #dbe1ee;
+  --tw-primary: #0f172a;
+  --tw-primary-soft: #334155;
+  --tw-muted: #64748b;
 }
 
 html {
@@ -17,18 +59,25 @@ html {
 }
 
 body {
-  background: #070b14;
-  color: #e2e8f0;
+  background: var(--tw-canvas);
+  color: var(--tw-primary);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-/* subtle gradient background — transparent now, the dark base + live wallpaper live behind it */
+/* subtle gradient background — transparent now, the base + live wallpaper live behind it */
 .bg-mesh {
   background:
     radial-gradient(60rem 40rem at 15% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
     radial-gradient(50rem 35rem at 85% 0%, rgba(34, 211, 238, 0.14), transparent 55%),
     radial-gradient(40rem 30rem at 60% 110%, rgba(168, 85, 247, 0.12), transparent 60%);
+}
+:root.light .bg-mesh {
+  background:
+    radial-gradient(60rem 40rem at 15% -10%, rgba(99, 102, 241, 0.12), transparent 60%),
+    radial-gradient(50rem 35rem at 85% 0%, rgba(34, 211, 238, 0.1), transparent 55%),
+    radial-gradient(40rem 30rem at 60% 110%, rgba(168, 85, 247, 0.08), transparent 60%);
 }
 
 /* ---- live wallpaper: drifting aurora orbs, fixed behind all content ---- */
@@ -46,6 +95,9 @@ body {
   border-radius: 50%;
   filter: blur(45px);
   opacity: 0.45;
+}
+:root.light .live-wallpaper .orb {
+  opacity: 0.28;
 }
 
 .orb-a {
@@ -113,6 +165,10 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(14px);
 }
+:root.light .glass {
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
 
 .grad-text {
   background: linear-gradient(100deg, #a5b4fc 0%, #818cf8 30%, #67e8f9 70%, #a5b4fc 100%);
@@ -129,6 +185,9 @@ body {
   border-color: rgba(129, 140, 248, 0.45);
   box-shadow: 0 20px 50px -20px rgba(99, 102, 241, 0.35);
 }
+:root.light .card-hover:hover {
+  box-shadow: 0 20px 50px -20px rgba(99, 102, 241, 0.3);
+}
 
 /* scrollbar */
 ::-webkit-scrollbar {
@@ -136,14 +195,17 @@ body {
   height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: #0c1220;
+  background: var(--tw-surface);
 }
 ::-webkit-scrollbar-thumb {
-  background: #1c2740;
+  background: var(--tw-edge);
   border-radius: 8px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #2b3a5e;
+}
+:root.light ::-webkit-scrollbar-thumb:hover {
+  background: #b6c2d9;
 }
 
 @keyframes float-y {

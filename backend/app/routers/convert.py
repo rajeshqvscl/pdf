@@ -10,13 +10,19 @@ from typing import Callable
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
-from .. import config
+from .. import config, security
 from ..services import advanced_tools as svc2
 from ..services import convert_service as svc
 
 router = APIRouter(prefix="/api/convert", tags=["convert"])
 
 MAX_BYTES = config.MAX_UPLOAD_MB * 1024 * 1024
+MAX_FILES = config.MAX_FILES_PER_REQUEST
+
+
+def _reject_files(count: int) -> None:
+    if count > MAX_FILES:
+        raise HTTPException(413, f"Too many files — upload at most {MAX_FILES} per request.")
 
 
 async def _save(upload: UploadFile) -> Path:
@@ -25,7 +31,10 @@ async def _save(upload: UploadFile) -> Path:
         raise HTTPException(413, f"File exceeds {config.MAX_UPLOAD_MB} MB limit.")
     if not data:
         raise HTTPException(400, "Empty file.")
-    name = f"{uuid.uuid4().hex[:12]}_{Path(upload.filename or 'file').name}"
+    reason = security.validate_upload(upload.filename, data)
+    if reason:
+        raise HTTPException(400, reason)
+    name = f"{uuid.uuid4().hex[:12]}_{security.sanitize_filename(upload.filename)}"
     path = config.UPLOAD_DIR / name
     path.write_bytes(data)
     return path
@@ -61,6 +70,7 @@ async def _single_file(upload: UploadFile) -> Path:
 async def merge(files: list[UploadFile] = File(...)):
     if len(files) < 2:
         raise HTTPException(400, "Select at least two PDF files to merge.")
+    _reject_files(len(files))
     paths = [await _save(f) for f in files]
     for p in paths:
         if p.suffix.lower() != ".pdf":
@@ -200,6 +210,7 @@ async def pdf_to_images(file: UploadFile = File(...), dpi: int = Form(default=15
 async def images_to_pdf(files: list[UploadFile] = File(...)):
     if len(files) < 1:
         raise HTTPException(400, "Select at least one image.")
+    _reject_files(len(files))
     paths = [await _save(f) for f in files]
     for p in paths:
         if p.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp", ".bmp"):
@@ -247,6 +258,7 @@ async def compare(files: list[UploadFile] = File(...)):
     """Compare two PDFs side-by-side; returns a comparison PDF + report header."""
     if len(files) < 2:
         raise HTTPException(400, "Upload two PDFs to compare.")
+    _reject_files(len(files))
     paths = [await _save(f) for f in files[:2]]
     for p in paths:
         if p.suffix.lower() != ".pdf":

@@ -39,8 +39,8 @@ export default function ToolsDropdown({ activeToolId }: Props) {
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-1 rounded-full px-3.5 py-1.5 text-sm transition ${
           open
-            ? "bg-white/10 text-white"
-            : "text-slate-400 hover:bg-white/5 hover:text-white"
+            ? "bg-surface-2 text-primary"
+            : "text-muted hover:bg-surface-2 hover:text-primary"
         }`}
       >
         Tools
@@ -57,7 +57,7 @@ export default function ToolsDropdown({ activeToolId }: Props) {
           )}
           <div className="absolute left-1/2 top-full z-50 -translate-x-1/2 pt-3">
             {/* gradient panel — dark base with brand glows, fully opaque so tools stay readable */}
-            <div className="animate-fade-up relative w-[min(96vw,1100px)] overflow-hidden rounded-2xl border border-white/10 bg-[#0b1120] shadow-2xl shadow-black/60">
+            <div className="animate-fade-up relative w-[min(96vw,1100px)] overflow-hidden rounded-2xl border border-edge bg-ink-900 shadow-2xl shadow-black/40">
             {/* background glows */}
             <div className="pointer-events-none absolute inset-0" aria-hidden>
               <div className="absolute -top-24 -left-20 h-56 w-56 rounded-full bg-indigo-500/20 blur-[80px]" />
@@ -65,8 +65,8 @@ export default function ToolsDropdown({ activeToolId }: Props) {
               <div className="absolute top-1/3 right-1/4 h-32 w-32 rounded-full bg-violet-500/15 blur-[60px]" />
             </div>
             {/* panel header */}
-            <div className="relative flex items-center justify-between border-b border-white/5 px-5 py-3.5">
-              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-400">
+            <div className="relative flex items-center justify-between border-b border-edge px-5 py-3.5">
+              <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-muted">
                 <LayoutGrid className="h-3.5 w-3.5 text-indigo-300" />
                 All tools
               </p>
@@ -102,8 +102,8 @@ export default function ToolsDropdown({ activeToolId }: Props) {
                               onClick={() => setOpen(false)}
                               className={`group/tool flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs transition ${
                                 active
-                                  ? "border-indigo-400/40 bg-gradient-to-r from-indigo-500/25 to-cyan-400/10 text-white"
-                                  : "border-white/5 bg-white/[0.03] text-slate-300 hover:border-indigo-400/40 hover:bg-indigo-500/10 hover:text-white"
+                                  ? "border-indigo-400/40 bg-gradient-to-r from-indigo-500/25 to-cyan-400/10 text-primary"
+                                  : "border-edge bg-surface-2 text-primary-soft hover:border-indigo-400/40 hover:bg-indigo-500/10 hover:text-primary"
                               }`}
                             >
                               <Icon className={`h-3.5 w-3.5 shrink-0 ${accent.text} transition-transform group-hover/tool:scale-110`} />
@@ -119,9 +119,9 @@ export default function ToolsDropdown({ activeToolId }: Props) {
             </div>
 
             {/* footer */}
-            <div className="relative border-t border-white/5 bg-[#0d1424] px-5 py-3">
-              <p className="text-[11px] text-slate-500">
-                <span className="font-semibold text-slate-300">46 tools</span> · Merge, split, compress, convert,
+            <div className="relative border-t border-edge bg-ink-800 px-5 py-3">
+              <p className="text-[11px] text-muted">
+                <span className="font-semibold text-primary-soft">46 tools</span> · Merge, split, compress, convert,
                 secure &amp; AI — all in one place.
               </p>
             </div>

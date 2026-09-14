@@ -98,14 +98,14 @@ export default function FormsFiller({ file }: { file: File }) {
   }
   if (!fields) {
     return (
-      <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
+      <div className="mt-4 flex items-center gap-2 text-xs text-muted">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Detecting form fields…
       </div>
     );
   }
   if (fields.length === 0) {
     return (
-      <p className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs text-slate-300">
+      <p className="mt-4 rounded-xl border border-edge bg-surface-2 px-3 py-2.5 text-xs text-primary-soft">
         <FileCheck2 className="mr-1.5 inline h-3.5 w-3.5 text-indigo-300" />
         No interactive form fields found in this PDF.
       </p>
@@ -113,15 +113,15 @@ export default function FormsFiller({ file }: { file: File }) {
   }
 
   const inputCls =
-    "w-full rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs text-slate-200 focus:border-indigo-400/60 focus:outline-none";
+    "w-full rounded-xl border border-edge bg-surface-2 px-3 py-2 text-xs text-primary-soft focus:border-indigo-400/60 focus:outline-none";
 
   return (
     <div className="mt-4 space-y-3">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-300">
+        <span className="text-xs font-medium text-primary-soft">
           {fields.length} field{fields.length > 1 ? "s" : ""} found
         </span>
-        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-400">
+        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-muted">
           <input
             type="checkbox"
             checked={flatten}
@@ -135,7 +135,7 @@ export default function FormsFiller({ file }: { file: File }) {
       <div className="max-h-72 space-y-2.5 overflow-auto pr-1">
         {fields.map((f) => (
           <div key={f.name}>
-            <label className="mb-1 block text-[11px] font-medium text-slate-400">{f.name}</label>
+            <label className="mb-1 block text-[11px] font-medium text-muted">{f.name}</label>
             {f.kind === "checkbox" ? (
               <div className="flex items-center gap-2">
                 {["0", "1"].map((v) => (
@@ -145,7 +145,7 @@ export default function FormsFiller({ file }: { file: File }) {
                     className={`rounded-lg border px-3 py-1.5 text-xs transition ${
                       (values[f.name] ?? "0") === v
                         ? "border-indigo-400/60 bg-indigo-500/15 text-indigo-200"
-                        : "border-white/10 text-slate-400 hover:text-white"
+                        : "border-edge text-muted hover:text-primary"
                     }`}
                   >
                     {v === "1" ? "Checked" : "Unchecked"}

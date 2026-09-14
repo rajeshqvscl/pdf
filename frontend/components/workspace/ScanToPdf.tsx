@@ -117,14 +117,14 @@ export default function ScanToPdf() {
         )}
         <button
           onClick={() => fileRef.current?.click()}
-          className="flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2 text-xs font-medium text-slate-300 transition hover:border-indigo-400/50"
+          className="flex items-center gap-1.5 rounded-xl border border-edge px-4 py-2 text-xs font-medium text-primary-soft transition hover:border-indigo-400/50"
         >
           <ImagePlus className="h-3.5 w-3.5" /> Add images
         </button>
         {cameraOn && (
           <button
             onClick={stopCamera}
-            className="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-400 transition hover:bg-white/5"
+            className="rounded-xl border border-edge px-3 py-2 text-xs text-muted transition hover:bg-surface-2"
           >
             Stop camera
           </button>
@@ -141,7 +141,7 @@ export default function ScanToPdf() {
 
       {/* camera preview */}
       {cameraOn && (
-        <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black/50">
+        <div className="relative overflow-hidden rounded-2xl border border-edge bg-black/50">
           <video ref={videoRef} playsInline muted className="max-h-[420px] w-full object-contain" />
         </div>
       )}
@@ -151,11 +151,13 @@ export default function ScanToPdf() {
       {shots.length > 0 && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {shots.map((s) => (
-            <div key={s.id} className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]">
+            <div key={s.id} className="group relative aspect-[3/4] overflow-hidden rounded-xl border border-edge bg-surface-2">
+              {/* blob thumbnails can't use next/image (dynamic local URLs) */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.url} alt="scan" className="h-full w-full object-cover" />
               <button
                 onClick={() => remove(s.id)}
-                className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-white transition hover:bg-rose-500"
+                className="absolute right-1.5 top-1.5 rounded-full bg-black/60 p-1 text-primary transition hover:bg-rose-500"
                 aria-label="Remove"
               >
                 <X className="h-3 w-3" />
@@ -165,7 +167,7 @@ export default function ScanToPdf() {
         </div>
       )}
       {shots.length === 0 && !cameraOn && (
-        <p className="rounded-2xl border border-dashed border-white/10 bg-white/[0.02] py-10 text-center text-xs text-slate-500">
+        <p className="rounded-2xl border border-dashed border-edge bg-surface-2 py-10 text-center text-xs text-muted">
           Start the camera to capture pages, or add image files — then convert them all into one PDF.
         </p>
       )}

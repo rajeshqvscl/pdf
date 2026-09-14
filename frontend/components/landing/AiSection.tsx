@@ -63,10 +63,10 @@ export default function AiSection() {
           <Sparkles className="h-3.5 w-3.5" />
           PDF Intelligence
         </div>
-        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <h2 className="text-3xl font-bold tracking-tight text-primary sm:text-4xl">
           AI that <span className="grad-text">understands</span> your documents
         </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-400">
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted">
           Beyond conversion — summarize, chat with citations, OCR scans and extract
           structured data. All with answers you can trace back to the page.
         </p>
@@ -88,8 +88,8 @@ export default function AiSection() {
             </span>
           </div>
           <div className="relative mt-6">
-            <h3 className="text-lg font-bold text-white">{featured.name}</h3>
-            <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-slate-400">
+            <h3 className="text-lg font-bold text-primary">{featured.name}</h3>
+            <p className="mt-1.5 max-w-md text-[13px] leading-relaxed text-muted">
               {featured.description}
             </p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-medium text-fuchsia-300 opacity-0 transition-opacity group-hover:opacity-100">
@@ -104,7 +104,7 @@ export default function AiSection() {
             </div>
           </div>
           <div className="relative mt-2 flex gap-2">
-            <div className="w-fit max-w-[85%] rounded-2xl rounded-tl-sm border border-white/10 bg-white/[0.04] px-4 py-2.5 text-xs leading-relaxed text-slate-300">
+            <div className="w-fit max-w-[85%] rounded-2xl rounded-tl-sm border border-edge bg-surface-2 px-4 py-2.5 text-xs leading-relaxed text-primary-soft">
               • 12-month term with auto-renewal
               <br />• ₹50K monthly retainer
               <br />• 30-day notice to exit
@@ -123,8 +123,8 @@ export default function AiSection() {
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-fuchsia-500/25 to-violet-500/15 text-fuchsia-300 transition-transform group-hover:scale-110">
                 <t.icon className="h-5 w-5" />
               </div>
-              <h3 className="text-sm font-semibold text-white">{t.name}</h3>
-              <p className="mt-1 text-[12px] leading-relaxed text-slate-400">{t.description}</p>
+              <h3 className="text-sm font-semibold text-primary">{t.name}</h3>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">{t.description}</p>
               <span className="mt-3 text-[11px] font-medium text-fuchsia-300 opacity-0 transition-opacity group-hover:opacity-100">
                 Open tool →
               </span>
@@ -140,8 +140,8 @@ export default function AiSection() {
             <Sparkles className="h-5 w-5 text-fuchsia-300" />
           </div>
           <div>
-            <p className="text-sm font-semibold text-white">Try the AI suite free</p>
-            <p className="text-[13px] text-slate-400">
+            <p className="text-sm font-semibold text-primary">Try the AI suite free</p>
+            <p className="text-[13px] text-muted">
               No sign-up to start — 5 AI tasks a day on the Free plan.
             </p>
           </div>

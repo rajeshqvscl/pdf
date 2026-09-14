@@ -65,7 +65,7 @@ export async function mergePdfsOrdered(order: OrderedPage[]): Promise<Uint8Array
   const docs = new Map<File, PDFDocument>();
   let i = 0;
   while (i < order.length) {
-    const { file, page } = order[i];
+    const { file } = order[i];
     let src = docs.get(file);
     if (!src) {
       src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });

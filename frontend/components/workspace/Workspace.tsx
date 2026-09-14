@@ -27,7 +27,6 @@ import {
   downloadBlob,
   outputName,
   type PdfaReport,
-  type ToolReport,
 } from "@/lib/api";
 import {
   mergePdfs,
@@ -87,7 +86,9 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
   // per-page merge order set by the reorder UI (null = natural file order)
   const [mergeOrder, setMergeOrder] = useState<OrderItem[] | null>(null);
   const [pdfaReport, setPdfaReport] = useState<PdfaReport | null>(null);
-  const [toolReport, setToolReport] = useState<{
+  // setToolReport is used by report-producing tools; the report UI lives in
+  // the per-tool page (workspace keeps the state so switching tools clears it).
+  const [, setToolReport] = useState<{
     title: string;
     badge: string;
     rows: { label: string; value: string; tone?: "ok" | "warn" }[];
@@ -109,7 +110,6 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
     setMergeOrder(null);
     setPdfaReport(null);
     setToolReport(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialToolId]);
   const activeFile: File | null = useMemo(
     () => (files.length > 0 ? files[0].file : null),
@@ -443,7 +443,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
             {
               label: "Pages processed",
               value: String(report.pages ?? 0),
-              tone: (report.pages ?? 0) > 0 ? "ok" : "warn",
+              tone: Number(report.pages ?? 0) > 0 ? "ok" : "warn",
             },
             {
               label: "Engines used",
@@ -500,11 +500,11 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
       </div>
 
       {/* top bar */}
-      <header className="relative z-50 flex h-14 shrink-0 items-center justify-between border-b border-white/5 bg-[#070b14]/60 px-3 backdrop-blur-xl sm:px-4">
+      <header className="relative z-50 flex h-14 shrink-0 items-center justify-between border-b border-edge bg-canvas/60 px-3 backdrop-blur-xl sm:px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <Link
             href="/"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
+            className="rounded-lg p-1.5 text-muted transition hover:bg-surface-2 hover:text-primary"
             aria-label="Back to home"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -513,8 +513,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
             Q
           </div>
           <div className="hidden min-w-0 sm:block">
-            <p className="truncate text-sm font-semibold text-white">QV Convertly</p>
-            <p className="truncate text-[10px] text-slate-500">Upload anything · AI does the rest</p>
+            <p className="truncate text-sm font-semibold text-primary">QV Convertly</p>
+            <p className="truncate text-[10px] text-muted">Upload anything · AI does the rest</p>
           </div>
         </div>
 
@@ -544,14 +544,14 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
           <div className="animate-fade-up mx-auto w-full max-w-3xl">
             <div className="mb-5 flex items-start justify-between gap-3">
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-white">{tool.name}</h1>
-                <p className="mt-1 text-[13px] leading-relaxed text-slate-400">{tool.description}</p>
+                <h1 className="text-xl font-bold tracking-tight text-primary">{tool.name}</h1>
+                <p className="mt-1 text-[13px] leading-relaxed text-muted">{tool.description}</p>
               </div>
               <span
                 className={`mt-1 flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium ${
                   tool.clientSide
                     ? "border border-cyan-400/25 bg-cyan-400/10 text-cyan-300"
-                    : "border border-slate-500/25 bg-slate-500/10 text-slate-400"
+                    : "border border-edge bg-surface-2 text-muted"
                 }`}
               >
                 {tool.clientSide ? <Cpu className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
@@ -563,7 +563,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
               <ScanToPdf />
             ) : toolId === "html-to-pdf" ? (
               <div className="glass rounded-2xl p-5">
-                <label htmlFor="url" className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label htmlFor="url" className="mb-1.5 block text-xs font-medium text-muted">
                   Page URL
                 </label>
                 <div className="flex gap-2">
@@ -573,13 +573,13 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     value={params.url ?? ""}
                     onChange={(e) => setParams((p) => ({ ...p, url: e.target.value }))}
                     placeholder="https://example.com/article"
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-sm text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-sm text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                   />
                 </div>
-                <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+                <p className="mt-2 text-[11px] leading-relaxed text-muted">
                   Paste any public webpage URL — the server renders it in a real browser
                   engine, so the PDF looks exactly like the live site. Pages behind a
-                  login can't be captured.
+                  login can&apos;t be captured.
                 </p>
               </div>
             ) : (
@@ -615,7 +615,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     value={params.ranges ?? ""}
                     onChange={(e) => setParams((p) => ({ ...p, ranges: e.target.value }))}
                     placeholder='e.g. 1-3, 5, 8-10 — blank = every page'
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
               )}
@@ -640,8 +640,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                         onClick={() => setParams((p) => ({ ...p, degrees: d }))}
                         className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium transition ${
                           (params.degrees ?? "90") === d
-                            ? "border-indigo-400/60 bg-indigo-500/20 text-white"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25"
+                            ? "border-indigo-400/60 bg-indigo-500/20 text-primary"
+                            : "border-edge bg-surface-2 text-muted hover:border-edge"
                         }`}
                       >
                         {d}°
@@ -655,7 +655,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                   <input
                     value={params.text ?? "CONFIDENTIAL"}
                     onChange={(e) => setParams((p) => ({ ...p, text: e.target.value }))}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
               )}
@@ -665,7 +665,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     value={params.pages ?? ""}
                     onChange={(e) => setParams((p) => ({ ...p, pages: e.target.value }))}
                     placeholder='e.g. 2, 5-8 — page numbers to delete'
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
               )}
@@ -675,7 +675,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     value={params.words ?? ""}
                     onChange={(e) => setParams((p) => ({ ...p, words: e.target.value }))}
                     placeholder='e.g. GSTIN, 91XXXXXXXXXX, secret-phrase'
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
               )}
@@ -686,7 +686,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                     value={params.password ?? ""}
                     onChange={(e) => setParams((p) => ({ ...p, password: e.target.value }))}
                     placeholder={toolId === "protect" ? "Set a password (min 4 chars)" : "Password of the PDF"}
-                    className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                    className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                   />
                 </ParamRow>
               )}
@@ -703,8 +703,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                         onClick={() => setParams((p) => ({ ...p, level: d.v }))}
                         className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium transition ${
                           (params.level ?? "1b") === d.v
-                            ? "border-indigo-400/60 bg-indigo-500/20 text-white"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25"
+                            ? "border-indigo-400/60 bg-indigo-500/20 text-primary"
+                            : "border-edge bg-surface-2 text-muted hover:border-edge"
                         }`}
                       >
                         {d.label}
@@ -732,8 +732,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                         onClick={() => setParams((p) => ({ ...p, lang: d.v }))}
                         className={`rounded-xl border px-3.5 py-2 text-xs font-medium transition ${
                           (params.lang ?? "hi") === d.v
-                            ? "border-indigo-400/60 bg-indigo-500/20 text-white"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25"
+                            ? "border-indigo-400/60 bg-indigo-500/20 text-primary"
+                            : "border-edge bg-surface-2 text-muted hover:border-edge"
                         }`}
                       >
                         {d.label}
@@ -754,8 +754,8 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                         onClick={() => setParams((p) => ({ ...p, axis: d.v }))}
                         className={`flex-1 rounded-xl border px-3 py-2 text-xs font-medium transition ${
                           (params.axis ?? "horizontal") === d.v
-                            ? "border-indigo-400/60 bg-indigo-500/20 text-white"
-                            : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-white/25"
+                            ? "border-indigo-400/60 bg-indigo-500/20 text-primary"
+                            : "border-edge bg-surface-2 text-muted hover:border-edge"
                         }`}
                       >
                         {d.label}
@@ -773,7 +773,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                       max={50}
                       value={params.count ?? "1"}
                       onChange={(e) => setParams((p) => ({ ...p, count: e.target.value }))}
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 focus:border-indigo-400/60 focus:outline-none"
+                      className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft focus:border-indigo-400/60 focus:outline-none"
                     />
                   </ParamRow>
                   <ParamRow label="Insert after page (optional)">
@@ -783,7 +783,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                       value={params.after ?? ""}
                       onChange={(e) => setParams((p) => ({ ...p, after: e.target.value }))}
                       placeholder="end of document"
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                      className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                     />
                   </ParamRow>
                 </div>
@@ -801,7 +801,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                         value={params[m.key] ?? ""}
                         onChange={(e) => setParams((p) => ({ ...p, [m.key]: e.target.value }))}
                         placeholder={m.key === "keywords" ? "comma, separated" : `Set ${m.label.toLowerCase()}`}
-                        className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                        className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                       />
                     </ParamRow>
                   ))}
@@ -815,7 +815,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                       value={params.name ?? ""}
                       onChange={(e) => setParams((p) => ({ ...p, name: e.target.value }))}
                       placeholder="e.g. Aarav Sharma"
-                      className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 text-xs text-slate-200 placeholder:text-slate-600 focus:border-indigo-400/60 focus:outline-none"
+                      className="w-full rounded-xl border border-edge bg-surface-2 px-3.5 py-2.5 text-xs text-primary-soft placeholder:text-muted focus:border-indigo-400/60 focus:outline-none"
                     />
                   </ParamRow>
                 </div>
@@ -835,12 +835,12 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
             ) : aiTool ? (
               <div className="mt-5 space-y-4">
                 {activeFile && tool.accepts.includes("pdf") && (
-                  <div className="h-72 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
+                  <div className="h-72 overflow-hidden rounded-2xl border border-edge bg-surface-2">
                     <PreviewPane file={activeFile} />
                   </div>
                 )}
-                <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]">
-                  <p className="flex items-center gap-1.5 border-b border-white/5 px-4 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+                <div className="overflow-hidden rounded-2xl border border-edge bg-surface-2">
+                  <p className="flex items-center gap-1.5 border-b border-edge px-4 py-2.5 text-[11px] font-semibold uppercase tracking-widest text-muted">
                     <Sparkles className="h-3.5 w-3.5 text-indigo-400" /> AI Panel
                   </p>
                   <div className="h-[420px]">
@@ -878,30 +878,30 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
               </div>
             )}
             {ocrText && (
-              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-white/[0.03] p-4">
+              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-surface-2 p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Extracted text</p>
                   <span className="rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] text-cyan-300">{ocrMode}</span>
                 </div>
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-slate-300">{ocrText}</pre>
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-primary-soft">{ocrText}</pre>
               </div>
             )}
             {extractedText && (
-              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-white/[0.03] p-4">
+              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-surface-2 p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">Extracted text</p>
                   <span className="rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] text-cyan-300">.txt downloaded</span>
                 </div>
-                <pre className="max-h-72 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-slate-300">{extractedText}</pre>
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap text-[12px] leading-relaxed text-primary-soft">{extractedText}</pre>
               </div>
             )}
             {pdfaReport && (
-              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-white/[0.03] p-4">
+              <div className="mt-3 rounded-xl border border-cyan-400/20 bg-surface-2 p-4">
                 <div className="mb-2 flex items-center justify-between">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">PDF/A compliance report</p>
                   <span className="rounded-full bg-cyan-400/10 px-2 py-0.5 text-[10px] text-cyan-300">{pdfaReport.label}</span>
                 </div>
-                <ul className="space-y-1.5 text-[12px] text-slate-300">
+                <ul className="space-y-1.5 text-[12px] text-primary-soft">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     Mode:{" "}
@@ -930,7 +930,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
                   </li>
                 </ul>
                 {pdfaReport.warnings.length > 0 && (
-                  <ul className="mt-2 space-y-1 border-t border-white/5 pt-2 text-[11px] leading-relaxed text-amber-300/80">
+                  <ul className="mt-2 space-y-1 border-t border-edge pt-2 text-[11px] leading-relaxed text-amber-300/80">
                     {pdfaReport.warnings.map((w, i) => (
                       <li key={i}>• {w}</li>
                     ))}
@@ -952,7 +952,7 @@ export default function Workspace({ initialToolId = "merge" }: { initialToolId?:
 function ParamRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[11px] font-medium text-slate-400">{label}</span>
+      <span className="mb-1.5 block text-[11px] font-medium text-muted">{label}</span>
       {children}
     </label>
   );

@@ -1,4 +1,7 @@
-"""Final regression check: every backend endpoint incl. the advanced PDF/A."""
+"""Final regression check: every backend endpoint incl. the advanced PDF/A.
+
+Run:  python check_tools.py
+"""
 from __future__ import annotations
 
 import io
@@ -7,6 +10,10 @@ import os
 import tempfile
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+# html-to-pdf test below serves a page on 127.0.0.1 — allow private fetches
+# for this dev-only script (the SSRF guard stays on for real traffic).
+os.environ.setdefault("ALLOW_PRIVATE_URL_FETCH", "1")
 
 from fastapi.testclient import TestClient
 
@@ -79,8 +86,6 @@ def make_png() -> bytes:
 
 def check_html_to_pdf() -> None:
     """HTML -> PDF: serve a styled page and verify a styled PDF comes back."""
-    import asyncio
-    from app.services.convert_service import html_to_pdf
 
     tmp = tempfile.mkdtemp()
     with open(os.path.join(tmp, "st.css"), "w", encoding="utf-8") as f:
@@ -231,6 +236,37 @@ def main() -> None:
     check("ai/extract", r.status_code, r.content)
     r = client.post("/api/ai/chat", files=files, data={"question": "What is the total?"})
     check("ai/chat", r.status_code, r.content)
+
+    # --- advanced: compare / searchable-OCR / remove-blank-pages ---
+    r = client.post(
+        "/api/convert/compare",
+        files=[("files", ("a.pdf", pdf, "application/pdf")), ("files", ("b.pdf", pdf, "application/pdf"))],
+    )
+    ok = r.status_code == 200 and r.content and "X-Tool-Report" in r.headers
+    report = json.loads(r.headers["X-Tool-Report"]) if ok else {}
+    ok = ok and report.get("a_pages") == report.get("b_pages") == 2
+    if ok:
+        passes.append("compare")
+        print(f"  OK compare ({r.status_code}, {len(r.content)} bytes, report ok)")
+    else:
+        fails.append(f"compare: status={r.status_code} report={report}")
+        print(f"  FAIL compare ({r.status_code})")
+    r = client.post("/api/convert/ocr-searchable", files=files)
+    ok = r.status_code == 200 and r.content and "X-Tool-Report" in r.headers
+    if ok:
+        passes.append("ocr-searchable (digital pdf passthrough)")
+        print(f"  OK ocr-searchable ({r.status_code}, {len(r.content)} bytes)")
+    else:
+        fails.append(f"ocr-searchable: status={r.status_code} body={r.content[:120]!r}")
+        print(f"  FAIL ocr-searchable ({r.status_code})")
+    r = client.post("/api/convert/remove-blank-pages", files=files)
+    ok = r.status_code == 200 and r.content and "X-Tool-Report" in r.headers
+    if ok:
+        passes.append("remove-blank-pages")
+        print(f"  OK remove-blank-pages ({r.status_code}, {len(r.content)} bytes)")
+    else:
+        fails.append(f"remove-blank-pages: status={r.status_code} body={r.content[:120]!r}")
+        print(f"  FAIL remove-blank-pages ({r.status_code})")
 
     check_html_to_pdf()
     check_translate()

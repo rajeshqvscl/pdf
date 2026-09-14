@@ -11,7 +11,7 @@ function renderInline(raw: string, keyBase: string, cites: boolean): ReactNode[]
     const key = `${keyBase}-${i}`;
     if (p.startsWith("**") && p.endsWith("**"))
       return (
-        <strong key={key} className="font-semibold text-slate-100">
+        <strong key={key} className="font-semibold text-primary-soft">
           {p.slice(2, -2)}
         </strong>
       );
@@ -25,7 +25,7 @@ function renderInline(raw: string, keyBase: string, cites: boolean): ReactNode[]
       return (
         <code
           key={key}
-          className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.85em] text-cyan-200"
+          className="rounded bg-surface-2 px-1 py-0.5 font-mono text-[0.85em] text-cyan-200"
         >
           {p.slice(1, -1)}
         </code>
@@ -101,7 +101,7 @@ export default function Markdown({
       const cls =
         lvl <= 2
           ? "mb-1 mt-2 text-sm font-semibold uppercase tracking-wide text-indigo-300"
-          : "mb-1 mt-2 text-[13px] font-semibold text-slate-200";
+          : "mb-1 mt-2 text-[13px] font-semibold text-primary-soft";
       const Tag = lvl <= 2 ? "h4" : "h5";
       blocks.push(
         <Tag key={`h-${key++}`} className={cls}>
@@ -125,7 +125,7 @@ export default function Markdown({
       flushList();
     } else if (/^---+$/.test(t)) {
       flushList();
-      blocks.push(<hr key={`hr-${key++}`} className="my-2 border-white/10" />);
+      blocks.push(<hr key={`hr-${key++}`} className="my-2 border-edge" />);
     } else {
       flushList();
       blocks.push(

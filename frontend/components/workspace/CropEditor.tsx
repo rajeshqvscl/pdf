@@ -270,27 +270,27 @@ export default function CropEditor({ file }: { file: File }) {
         <button
           onClick={() => setPageNo((p) => Math.max(1, p - 1))}
           disabled={pageNo <= 1}
-          className="rounded-lg border border-white/10 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-white/10 disabled:opacity-30"
+          className="rounded-lg border border-edge px-2.5 py-1 text-xs text-primary-soft transition hover:bg-surface-2 disabled:opacity-30"
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </button>
-        <span className="text-xs text-slate-300">
+        <span className="text-xs text-primary-soft">
           {pageNo} / {total}
         </span>
         <button
           onClick={() => setPageNo((p) => Math.min(total, p + 1))}
           disabled={pageNo >= total}
-          className="rounded-lg border border-white/10 px-2.5 py-1 text-xs text-slate-300 transition hover:bg-white/10 disabled:opacity-30"
+          className="rounded-lg border border-edge px-2.5 py-1 text-xs text-primary-soft transition hover:bg-surface-2 disabled:opacity-30"
         >
           <ChevronRight className="h-3.5 w-3.5" />
         </button>
-        <div className="mx-1 h-5 w-px bg-white/10" />
-        <span className="text-[11px] text-slate-400">
+        <div className="mx-1 h-5 w-px bg-surface-2" />
+        <span className="text-[11px] text-muted">
           {dims.w}% × {dims.h}% of page
         </span>
         <button
           onClick={() => setCrop({ x0: 0, y0: 0, x1: 1, y1: 1 })}
-          className="flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-slate-300 transition hover:bg-white/10"
+          className="flex items-center gap-1 rounded-lg border border-edge px-2.5 py-1 text-[11px] text-primary-soft transition hover:bg-surface-2"
         >
           <RotateCcw className="h-3 w-3" /> Reset
         </button>
@@ -304,14 +304,14 @@ export default function CropEditor({ file }: { file: File }) {
         </button>
       </div>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-muted">
         Drag the box to move it · drag the white handles to resize. The crop applies to all {total} page
         {total === 1 ? "" : "s"}.
       </p>
 
       <div
         ref={wrapRef}
-        className="relative flex max-h-[70vh] min-h-[320px] items-start justify-center overflow-auto rounded-2xl border border-white/10 bg-[#0a0f1c] p-2"
+        className="relative flex max-h-[70vh] min-h-[320px] items-start justify-center overflow-auto rounded-2xl border border-edge bg-black/20 p-2"
       >
         <div className="relative">
           <canvas ref={baseRef} className="block rounded-lg" />

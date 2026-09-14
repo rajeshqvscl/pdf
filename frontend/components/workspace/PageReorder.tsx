@@ -185,29 +185,29 @@ export default function PageReorder({ files, onChange }: Props) {
   const fileById = (id: string) => files.find((f) => f.id === id);
 
   return (
-    <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+    <section className="mt-4 rounded-2xl border border-edge bg-surface-2 p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-300">
             <ListOrdered className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-white">Reorder pages</p>
-            <p className="text-[10px] text-slate-500">
-              Drag rows or use arrows · remove pages you don't need
+            <p className="text-xs font-semibold text-primary">Reorder pages</p>
+            <p className="text-[10px] text-muted">
+              Drag rows or use arrows · remove pages you don&apos;t need
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {items.length > 0 && (
-            <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-medium text-slate-400">
+            <span className="rounded-full border border-edge bg-surface-2 px-2.5 py-1 text-[10px] font-medium text-muted">
               {items.length} page{items.length === 1 ? "" : "s"}
             </span>
           )}
           <button
             onClick={reset}
             disabled={items.length === 0}
-            className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+            className="flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[11px] font-medium text-primary-soft transition hover:bg-surface-2 disabled:opacity-40"
           >
             <RotateCcw className="h-3 w-3" /> Reset
           </button>
@@ -215,7 +215,7 @@ export default function PageReorder({ files, onChange }: Props) {
       </div>
 
       {loading && items.length === 0 ? (
-        <div className="flex items-center justify-center gap-2 py-6 text-xs text-slate-500">
+        <div className="flex items-center justify-center gap-2 py-6 text-xs text-muted">
           <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading pages…
         </div>
       ) : (
@@ -252,10 +252,10 @@ export default function PageReorder({ files, onChange }: Props) {
                     ? "border-indigo-400/60 bg-indigo-500/10 opacity-60"
                     : over
                       ? "border-indigo-400/60 bg-indigo-500/10"
-                      : "border-white/5 bg-white/[0.03] hover:border-white/15"
+                      : "border-edge bg-surface-2 hover:border-edge"
                 }`}
               >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-white/5 text-[10px] font-semibold text-slate-400">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-surface-2 text-[10px] font-semibold text-muted">
                   {i + 1}
                 </span>
                 <PageThumb
@@ -264,14 +264,14 @@ export default function PageReorder({ files, onChange }: Props) {
                   imageUrl={imageUrlCache.current.get(it.fileId)}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-slate-200">
+                  <p className="truncate text-xs font-medium text-primary-soft">
                     {src?.file.name ?? "file"}
                   </p>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[10px] text-muted">
                     Page {it.page + 1} of {total || "?"}
                   </p>
                 </div>
-                <GripVertical className="h-4 w-4 shrink-0 text-slate-600" />
+                <GripVertical className="h-4 w-4 shrink-0 text-muted" />
                 <div className="flex shrink-0 items-center gap-0.5">
                   <IconBtn label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
                     <ArrowUp className="h-3.5 w-3.5" />
@@ -291,7 +291,7 @@ export default function PageReorder({ files, onChange }: Props) {
             );
           })}
           {items.length === 0 && !loading && (
-            <li className="py-4 text-center text-xs text-slate-500">No readable pages found.</li>
+            <li className="py-4 text-center text-xs text-muted">No readable pages found.</li>
           )}
         </ul>
       )}
@@ -320,8 +320,8 @@ function IconBtn({
       title={label}
       className={`rounded-md p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${
         danger
-          ? "text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
-          : "text-slate-400 hover:bg-white/10 hover:text-white"
+          ? "text-muted hover:bg-rose-500/15 hover:text-rose-400"
+          : "text-muted hover:bg-surface-2 hover:text-primary"
       }`}
     >
       {children}
@@ -384,13 +384,13 @@ function PageThumb({ doc, page, imageUrl }: { doc: PDFDocumentProxy | null; page
   }, [doc, page, imageUrl]);
 
   return (
-    <div className="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/10 bg-white/[0.04]">
+    <div className="flex h-12 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-edge bg-surface-2">
       <canvas ref={canvasRef} className={ready ? "max-h-full max-w-full" : "hidden"} />
       {!ready &&
         (doc || imageUrl ? (
-          <Loader2 className="h-3 w-3 animate-spin text-slate-600" />
+          <Loader2 className="h-3 w-3 animate-spin text-muted" />
         ) : (
-          <FileIcon className="h-3.5 w-3.5 text-slate-600" />
+          <FileIcon className="h-3.5 w-3.5 text-muted" />
         ))}
     </div>
   );

@@ -4,8 +4,6 @@ import {
   Cpu,
   Sparkles,
   ShieldCheck,
-  IndianRupee,
-  Building2,
   Lock,
   Zap,
   AlertTriangle,
@@ -81,12 +79,12 @@ export default function Landing() {
             <ShieldCheck className="h-3.5 w-3.5" />
             Privacy-first · Files never leave your browser
           </div>
-          <h1 className="animate-fade-up text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-6xl" style={{ animationDelay: "80ms" }}>
+          <h1 className="animate-fade-up text-4xl font-extrabold leading-[1.1] tracking-tight text-primary sm:text-6xl" style={{ animationDelay: "80ms" }}>
             Every PDF tool you need,
             <br />
             <span className="grad-text">in one place.</span>
           </h1>
-          <p className="animate-fade-up mx-auto mt-6 max-w-xl text-base leading-relaxed text-slate-400 sm:text-lg" style={{ animationDelay: "160ms" }}>
+          <p className="animate-fade-up mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg" style={{ animationDelay: "160ms" }}>
             Merge, split, compress, convert and secure PDFs with just a few clicks.
             Simple, fast and completely free to start.
           </p>
@@ -100,7 +98,7 @@ export default function Landing() {
             </Link>
             <a
               href="#tools"
-              className="glass inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-slate-200 transition hover:border-indigo-400/50"
+              className="glass inline-flex items-center gap-2 rounded-xl px-7 py-3.5 text-sm font-semibold text-primary-soft transition hover:border-indigo-400/50"
             >
               Browse all tools
             </a>
@@ -113,7 +111,7 @@ export default function Landing() {
         <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 px-5 py-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" />
-            <p className="text-[13px] leading-relaxed text-slate-400">
+            <p className="text-[13px] leading-relaxed text-muted">
               <strong className="text-amber-300">Disclaimer:</strong> AI-powered features may produce
               inaccurate or incomplete results. Always verify AI-generated content independently.
               See our <Link href="/disclaimer" className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">full disclaimer</Link> for details.
@@ -138,8 +136,8 @@ export default function Landing() {
               <div className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${v.tile} ${v.color}`}>
                 <v.icon className="h-5 w-5" />
               </div>
-              <h3 className="text-sm font-semibold text-white">{v.title}</h3>
-              <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">{v.desc}</p>
+              <h3 className="text-sm font-semibold text-primary">{v.title}</h3>
+              <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{v.desc}</p>
             </div>
           ))}
         </div>
@@ -149,7 +147,7 @@ export default function Landing() {
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-16">
         <div className="mb-12 text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400">Simple pricing</p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">Start free. Upgrade when you scale.</h2>
+          <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-4xl">Start free. Upgrade when you scale.</h2>
           <Link href="/pricing" className="group mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-indigo-300 transition hover:text-indigo-200">
             Compare all plans in detail
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
@@ -169,14 +167,14 @@ export default function Landing() {
                 </span>
               )}
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-white">{p.name}</h3>
+                <h3 className="text-sm font-semibold text-primary">{p.name}</h3>
               </div>
               <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-extrabold text-white">{p.price}</span>
-                <span className="text-xs text-slate-500">{p.period}</span>
+                <span className="text-4xl font-extrabold text-primary">{p.price}</span>
+                <span className="text-xs text-muted">{p.period}</span>
               </div>
-              <p className="mt-1 min-h-[16px] text-[11px] text-slate-500">{p.note}</p>
-              <ul className="mt-4 space-y-2.5 text-[13px] text-slate-400">
+              <p className="mt-1 min-h-[16px] text-[11px] text-muted">{p.note}</p>
+              <ul className="mt-4 space-y-2.5 text-[13px] text-muted">
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2">
                     <span className="mt-0.5 text-emerald-400">✓</span> {f}
@@ -188,7 +186,7 @@ export default function Landing() {
                 className={`mt-7 block w-full rounded-xl py-3 text-center text-sm font-semibold transition ${
                   p.highlight
                     ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/25 hover:scale-[1.02]"
-                    : "glass text-slate-200 hover:border-indigo-400/50"
+                    : "glass text-primary-soft hover:border-indigo-400/50"
                 }`}
               >
                 {p.cta}
@@ -198,7 +196,7 @@ export default function Landing() {
         </div>
 
         {/* trust strip */}
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-slate-500">
+        <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-muted">
           {["AES-256 encryption", "No data retention", "GDPR-friendly", "WebAssembly powered"].map((b) => (
             <span key={b} className="flex items-center gap-1.5">
               <Lock className="h-3.5 w-3.5 text-emerald-400" /> {b}
@@ -212,7 +210,7 @@ export default function Landing() {
         <div className="rounded-2xl border border-amber-400/20 bg-amber-500/5 px-5 py-4">
           <div className="flex items-start gap-3">
             <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0 text-amber-400" />
-            <p className="text-[13px] leading-relaxed text-slate-400">
+            <p className="text-[13px] leading-relaxed text-muted">
               <strong className="text-amber-300">Disclaimer:</strong> AI-powered features may produce
               inaccurate or incomplete results. Always verify AI-generated content independently.
               See our <Link href="/disclaimer" className="text-indigo-400 underline underline-offset-2 hover:text-indigo-300">full disclaimer</Link> for details.

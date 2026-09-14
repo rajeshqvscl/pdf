@@ -60,10 +60,10 @@ const INITIAL: FormData = {
 };
 
 function inputCls(hasError: boolean) {
-  return `w-full rounded-xl border bg-white/[0.03] px-3.5 py-2.5 text-sm text-white outline-none transition placeholder:text-slate-600 focus:bg-indigo-500/5 ${
+  return `w-full rounded-xl border bg-surface-2 px-3.5 py-2.5 text-sm text-primary outline-none transition placeholder:text-muted focus:bg-indigo-500/5 ${
     hasError
       ? "border-rose-500/50 focus:border-rose-400/70"
-      : "border-white/10 focus:border-indigo-400/60"
+      : "border-edge focus:border-indigo-400/60"
   }`;
 }
 
@@ -90,8 +90,8 @@ function SectionHeading({
       </div>
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-indigo-400">Step {step}</p>
-        <h2 className="mt-0.5 text-[15px] font-semibold text-white">{title}</h2>
-        <p className="mt-0.5 text-xs text-slate-500">{desc}</p>
+        <h2 className="mt-0.5 text-[15px] font-semibold text-primary">{title}</h2>
+        <p className="mt-0.5 text-xs text-muted">{desc}</p>
       </div>
     </div>
   );
@@ -149,22 +149,22 @@ export default function EducationVerificationForm() {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-400/10">
             <CheckCircle2 className="h-8 w-8 text-emerald-400" />
           </div>
-          <h2 className="mt-6 text-2xl font-bold tracking-tight text-white">
+          <h2 className="mt-6 text-2xl font-bold tracking-tight text-primary">
             Verification request received
           </h2>
-          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-            Thanks, <span className="font-medium text-slate-200">{form.fullName}</span>! We&apos;ve
+          <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-muted">
+            Thanks, <span className="font-medium text-primary-soft">{form.fullName}</span>! We&apos;ve
             queued your education status verification. You&apos;ll get a confirmation email at{" "}
             <span className="font-medium text-indigo-300">{form.email}</span>.
           </p>
 
           <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <div className="glass rounded-xl px-5 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">Reference ID</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">Reference ID</p>
               <p className="mt-1 font-mono text-sm font-semibold tracking-wide text-cyan-300">{referenceId}</p>
             </div>
             <div className="glass rounded-xl px-5 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-500">Status</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted">Status</p>
               <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-semibold text-amber-300">
                 <Clock className="h-3.5 w-3.5" /> Pending review
               </p>
@@ -192,8 +192,8 @@ export default function EducationVerificationForm() {
               <div key={s.title} className="glass flex items-start gap-3 rounded-2xl p-4">
                 <s.icon className="mt-0.5 h-4 w-4 shrink-0 text-indigo-300" />
                 <div>
-                  <p className="text-[13px] font-semibold text-slate-200">{s.title}</p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{s.desc}</p>
+                  <p className="text-[13px] font-semibold text-primary-soft">{s.title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">{s.desc}</p>
                 </div>
               </div>
             ))}
@@ -208,7 +208,7 @@ export default function EducationVerificationForm() {
             </Link>
             <button
               onClick={reset}
-              className="glass rounded-xl px-6 py-3 text-sm font-semibold text-slate-300 transition hover:border-indigo-400/50"
+              className="glass rounded-xl px-6 py-3 text-sm font-semibold text-primary-soft transition hover:border-indigo-400/50"
             >
               Submit another request
             </button>
@@ -236,11 +236,11 @@ export default function EducationVerificationForm() {
           />
           <div className="space-y-5">
             <div>
-              <label htmlFor="fullName" className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label htmlFor="fullName" className="mb-1.5 block text-xs font-medium text-muted">
                 Full name
               </label>
               <div className="relative">
-                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   id="fullName"
                   type="text"
@@ -255,11 +255,11 @@ export default function EducationVerificationForm() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-slate-400">
-                  Email <span className="text-slate-600">(institutional preferred)</span>
+                <label htmlFor="email" className="mb-1.5 block text-xs font-medium text-muted">
+                  Email <span className="text-muted">(institutional preferred)</span>
                 </label>
                 <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                  <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                   <input
                     id="email"
                     type="email"
@@ -272,11 +272,11 @@ export default function EducationVerificationForm() {
                 <FieldError msg={errors.email} />
               </div>
               <div>
-                <label htmlFor="phone" className="mb-1.5 block text-xs font-medium text-slate-400">
-                  Phone <span className="text-slate-600">(optional)</span>
+                <label htmlFor="phone" className="mb-1.5 block text-xs font-medium text-muted">
+                  Phone <span className="text-muted">(optional)</span>
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-slate-600">+91</span>
+                  <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">+91</span>
                   <input
                     id="phone"
                     type="tel"
@@ -291,7 +291,7 @@ export default function EducationVerificationForm() {
             </div>
 
             <div>
-              <label htmlFor="role" className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label htmlFor="role" className="mb-1.5 block text-xs font-medium text-muted">
                 I am a…
               </label>
               <div className="grid grid-cols-3 gap-2.5">
@@ -303,7 +303,7 @@ export default function EducationVerificationForm() {
                     className={`rounded-xl border px-3 py-2.5 text-[13px] font-medium transition ${
                       form.role === r.value
                         ? "border-indigo-400/60 bg-indigo-500/15 text-indigo-200"
-                        : "border-white/10 bg-white/[0.03] text-slate-400 hover:border-indigo-400/40 hover:text-slate-200"
+                        : "border-edge bg-surface-2 text-muted hover:border-indigo-400/40 hover:text-primary-soft"
                     }`}
                   >
                     {r.label}
@@ -324,11 +324,11 @@ export default function EducationVerificationForm() {
           />
           <div className="space-y-5">
             <div>
-              <label htmlFor="institution" className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label htmlFor="institution" className="mb-1.5 block text-xs font-medium text-muted">
                 Institution / University
               </label>
               <div className="relative">
-                <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                <Building2 className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <input
                   id="institution"
                   type="text"
@@ -343,7 +343,7 @@ export default function EducationVerificationForm() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="program" className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label htmlFor="program" className="mb-1.5 block text-xs font-medium text-muted">
                   Degree / Program
                 </label>
                 <input
@@ -357,11 +357,11 @@ export default function EducationVerificationForm() {
                 <FieldError msg={errors.program} />
               </div>
               <div>
-                <label htmlFor="enrollmentNo" className="mb-1.5 block text-xs font-medium text-slate-400">
+                <label htmlFor="enrollmentNo" className="mb-1.5 block text-xs font-medium text-muted">
                   Enrollment / Roll number
                 </label>
                 <div className="relative">
-                  <Hash className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                  <Hash className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                   <input
                     id="enrollmentNo"
                     type="text"
@@ -376,16 +376,16 @@ export default function EducationVerificationForm() {
             </div>
 
             <div>
-              <label htmlFor="year" className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label htmlFor="year" className="mb-1.5 block text-xs font-medium text-muted">
                 Current year of study
               </label>
               <div className="relative">
-                <CalendarDays className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+                <CalendarDays className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
                 <select
                   id="year"
                   value={form.year}
                   onChange={(e) => set("year", e.target.value)}
-                  className={`${inputCls(false)} appearance-none pl-10 pr-9 [&>option]:bg-[#0c1220]`}
+                  className={`${inputCls(false)} appearance-none pl-10 pr-9 [&>option]:bg-ink-900`}
                 >
                   {YEAR_OPTIONS.map((y) => (
                     <option key={y} value={y}>
@@ -393,7 +393,7 @@ export default function EducationVerificationForm() {
                     </option>
                   ))}
                 </select>
-                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-600">▾</span>
+                <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted">▾</span>
               </div>
             </div>
           </div>
@@ -409,7 +409,7 @@ export default function EducationVerificationForm() {
           />
           <div className="space-y-5">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-slate-400">
+              <label className="mb-1.5 block text-xs font-medium text-muted">
                 Student ID card / enrollment proof
               </label>
               {form.proof ? (
@@ -418,13 +418,13 @@ export default function EducationVerificationForm() {
                     <FileCheck2 className="h-4.5 w-4.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-medium text-slate-200">{form.proof.name}</p>
-                    <p className="text-[11px] text-slate-500">{(form.proof.size / 1024).toFixed(1)} KB · ready to submit</p>
+                    <p className="truncate text-[13px] font-medium text-primary-soft">{form.proof.name}</p>
+                    <p className="text-[11px] text-muted">{(form.proof.size / 1024).toFixed(1)} KB · ready to submit</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => set("proof", null)}
-                    className="rounded-md p-1.5 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-400"
+                    className="rounded-md p-1.5 text-muted transition hover:bg-rose-500/15 hover:text-rose-400"
                     aria-label="Remove proof"
                   >
                     <X className="h-4 w-4" />
@@ -435,16 +435,16 @@ export default function EducationVerificationForm() {
                   className={`group flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${
                     errors.proof
                       ? "border-rose-500/40 bg-rose-500/5"
-                      : "border-white/10 bg-white/[0.02] hover:border-indigo-400/50 hover:bg-indigo-500/5"
+                      : "border-edge bg-surface-2 hover:border-indigo-400/50 hover:bg-indigo-500/5"
                   }`}
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/25 to-cyan-400/20 text-indigo-300 transition group-hover:scale-110">
                     <UploadCloud className="h-5 w-5" />
                   </div>
-                  <p className="text-[13px] font-medium text-slate-300">
+                  <p className="text-[13px] font-medium text-primary-soft">
                     Drop your ID card here or <span className="text-indigo-300 underline underline-offset-2">browse</span>
                   </p>
-                  <p className="text-[11px] text-slate-600">PDF or image · max 10 MB</p>
+                  <p className="text-[11px] text-muted">PDF or image · max 10 MB</p>
                   <input
                     type="file"
                     accept=".pdf,.png,.jpg,.jpeg,.webp"
@@ -461,16 +461,16 @@ export default function EducationVerificationForm() {
             </div>
 
             <div>
-              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.02] p-4 transition hover:border-indigo-400/40">
+              <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-edge bg-surface-2 p-4 transition hover:border-indigo-400/40">
                 <input
                   type="checkbox"
                   checked={form.consent}
                   onChange={(e) => set("consent", e.target.checked)}
                   className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-500"
                 />
-                <span className="text-xs leading-relaxed text-slate-400">
+                <span className="text-xs leading-relaxed text-muted">
                   I confirm the details above are accurate and authorize{" "}
-                  <span className="font-medium text-slate-200">QV Convertly</span> to verify my
+                  <span className="font-medium text-primary-soft">QV Convertly</span> to verify my
                   education status with the institution. My documents are used only for this
                   verification and never shared.
                 </span>
@@ -480,10 +480,10 @@ export default function EducationVerificationForm() {
           </div>
         </section>
 
-        <div className="flex flex-col-reverse items-center gap-3 border-t border-white/5 pt-7 sm:flex-row sm:justify-between">
+        <div className="flex flex-col-reverse items-center gap-3 border-t border-edge pt-7 sm:flex-row sm:justify-between">
           <Link
             href="/pricing"
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-500 transition hover:text-slate-300"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted transition hover:text-primary-soft"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to pricing
@@ -508,7 +508,7 @@ export default function EducationVerificationForm() {
         </div>
       </form>
 
-      <p className="mt-6 text-center text-xs leading-relaxed text-slate-600">
+      <p className="mt-6 text-center text-xs leading-relaxed text-muted">
         <ShieldCheck className="mr-1 inline h-3.5 w-3.5 text-emerald-400/70" />
         Your documents are encrypted, used only for this verification and deleted after review.
       </p>

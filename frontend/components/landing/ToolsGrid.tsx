@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Cpu, Globe } from "lucide-react";
-import { TOOLS, GROUP_LABELS } from "@/lib/tools";
+import { TOOLS } from "@/lib/tools";
 import { TOOL_ICONS, GROUP_ACCENTS } from "@/lib/toolIcons";
 
 const TABS = [
@@ -25,10 +25,10 @@ export default function ToolsGrid() {
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-400">
           Every tool you need
         </p>
-        <h2 className="mt-3 text-3xl font-bold tracking-tight text-white sm:text-4xl">
+        <h2 className="mt-3 text-3xl font-bold tracking-tight text-primary sm:text-4xl">
           46 tools, one place. <span className="grad-text">100% free to start.</span>
         </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-slate-400">
+        <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-muted">
           Merge, split, compress, convert and secure PDFs in just a few clicks —
           most tools run entirely in your browser.
         </p>
@@ -43,7 +43,7 @@ export default function ToolsGrid() {
             className={`rounded-full px-4 py-2 text-[13px] font-medium transition ${
               tab === t.id
                 ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-lg shadow-indigo-500/25"
-                : "glass text-slate-400 hover:border-indigo-400/40 hover:text-white"
+                : "glass text-muted hover:border-indigo-400/40 hover:text-primary"
             }`}
           >
             {t.label}
@@ -69,18 +69,18 @@ export default function ToolsGrid() {
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="truncate text-sm font-semibold text-white">{tool.name}</h3>
+                  <h3 className="truncate text-sm font-semibold text-primary">{tool.name}</h3>
                   {tool.clientSide ? (
                     <span className="flex shrink-0 items-center gap-1 text-[10px] text-cyan-400/70">
                       <Cpu className="h-3 w-3" /> browser
                     </span>
                   ) : (
-                    <span className="flex shrink-0 items-center gap-1 text-[10px] text-slate-600">
+                    <span className="flex shrink-0 items-center gap-1 text-[10px] text-muted">
                       <Globe className="h-3 w-3" /> server
                     </span>
                   )}
                 </div>
-                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-slate-400">
+                <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-muted">
                   {tool.description}
                 </p>
                 <span className={`mt-1.5 inline-block text-[11px] font-medium ${accent.text} opacity-0 transition-opacity group-hover:opacity-100`}>

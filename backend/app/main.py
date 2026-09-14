@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import config
 from .routers import ai, convert
+from .security import RateLimitMiddleware, SecurityHeadersMiddleware
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -40,6 +41,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Security middleware (added first = runs innermost; CORS added last = outermost
+# so preflight OPTIONS requests bypass rate limiting).
+app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=config.CORS_ORIGINS,

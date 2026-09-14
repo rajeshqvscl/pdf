@@ -81,9 +81,9 @@ export default function SignaturePad({ onChange }: Props) {
   };
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+    <div className="rounded-2xl border border-edge bg-surface-2 p-4">
       <div className="mb-2.5 flex items-center justify-between">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-slate-300">
+        <p className="flex items-center gap-1.5 text-xs font-medium text-primary-soft">
           <PenTool className="h-3.5 w-3.5 text-indigo-300" />
           Draw your signature
         </p>
@@ -91,7 +91,7 @@ export default function SignaturePad({ onChange }: Props) {
           type="button"
           onClick={clear}
           disabled={!hasInk}
-          className="flex items-center gap-1.5 rounded-lg border border-white/10 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-lg border border-edge px-2.5 py-1.5 text-[11px] font-medium text-primary-soft transition hover:bg-surface-2 disabled:opacity-40"
         >
           <Eraser className="h-3 w-3" /> Clear
         </button>
@@ -102,9 +102,9 @@ export default function SignaturePad({ onChange }: Props) {
         onPointerMove={move}
         onPointerUp={end}
         onPointerLeave={end}
-        className="h-36 w-full cursor-crosshair touch-none rounded-xl border border-dashed border-white/15 bg-white"
+        className="h-36 w-full cursor-crosshair touch-none rounded-xl border border-dashed border-edge bg-white"
       />
-      <p className="mt-2 text-[11px] text-slate-500">
+      <p className="mt-2 text-[11px] text-muted">
         Draw with your mouse or finger — the signature lands on the bottom-right of the last page.
       </p>
     </div>

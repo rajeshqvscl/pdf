@@ -61,10 +61,10 @@ export default function PreviewPane({ file }: Props) {
   if (!file) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-slate-500">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-surface-2 text-muted">
           <File className="h-6 w-6" />
         </div>
-        <p className="max-w-[200px] text-xs text-slate-500">
+        <p className="max-w-[200px] text-xs text-muted">
           Select a PDF to preview it here
         </p>
       </div>
@@ -73,14 +73,14 @@ export default function PreviewPane({ file }: Props) {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-white/5 px-4 py-2.5">
-        <span className="truncate text-xs font-medium text-slate-300">{file.name}</span>
+      <div className="flex items-center justify-between border-b border-edge px-4 py-2.5">
+        <span className="truncate text-xs font-medium text-primary-soft">{file.name}</span>
         {doc && (
-          <span className="flex items-center gap-2 text-xs text-slate-400">
+          <span className="flex items-center gap-2 text-xs text-muted">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="rounded-md p-1 transition hover:bg-white/10 disabled:opacity-30"
+              className="rounded-md p-1 transition hover:bg-surface-2 disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -88,7 +88,7 @@ export default function PreviewPane({ file }: Props) {
             <button
               onClick={() => setPage((p) => Math.min(doc.numPages, p + 1))}
               disabled={page >= doc.numPages}
-              className="rounded-md p-1 transition hover:bg-white/10 disabled:opacity-30"
+              className="rounded-md p-1 transition hover:bg-surface-2 disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -96,11 +96,11 @@ export default function PreviewPane({ file }: Props) {
         )}
       </div>
       <div className="flex flex-1 items-start justify-center overflow-auto p-4">
-        {loading && <p className="mt-10 text-xs text-slate-500">Loading preview…</p>}
+        {loading && <p className="mt-10 text-xs text-muted">Loading preview…</p>}
         {error && <p className="mt-10 text-xs text-rose-400">{error}</p>}
         <canvas
           ref={canvasRef}
-          className="max-w-full rounded-lg border border-white/10 shadow-2xl shadow-black/50"
+          className="max-w-full rounded-lg border border-edge shadow-2xl shadow-black/50"
         />
       </div>
     </div>

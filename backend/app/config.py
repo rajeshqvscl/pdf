@@ -33,6 +33,22 @@ _default_vision = (
 OPENAI_VISION_MODEL = os.getenv("OPENAI_VISION_MODEL", _default_vision)
 
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "200"))
+MAX_FILES_PER_REQUEST = int(os.getenv("MAX_FILES_PER_REQUEST", "10"))
+
+# --- Security ---------------------------------------------------------------
+# Allow html-to-pdf to fetch private/loopback addresses (local dev/testing only).
+ALLOW_PRIVATE_URL_FETCH = os.getenv("ALLOW_PRIVATE_URL_FETCH", "false").lower() in (
+    "1", "true", "yes",
+)
+
+# In-process per-IP rate limiting (no Redis needed). Limits are generous so
+# normal usage is never affected; they stop naive floods/abuse.
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "true").lower() in (
+    "1", "true", "yes",
+)
+RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "240"))
+RATE_LIMIT_AI_PER_MINUTE = int(os.getenv("RATE_LIMIT_AI_PER_MINUTE", "60"))
+RATE_LIMIT_AI_PREFIX = "/api/ai"
 
 CORS_ORIGINS = os.getenv(
     "CORS_ORIGINS",

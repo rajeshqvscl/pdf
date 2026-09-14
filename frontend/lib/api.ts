@@ -59,7 +59,7 @@ async function postJson<T>(
   return res.json() as Promise<T>;
 }
 
-export type ToolReport = Record<string, any>;
+export type ToolReport = Record<string, unknown>;
 
 async function postToolReport(
   endpoint: string,

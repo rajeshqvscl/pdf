@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from .. import config
+from .. import config, security
 from ..services import ai_service, ocr_service
 
 router = APIRouter(prefix="/api/ai", tags=["ai"])
@@ -22,7 +22,10 @@ async def _save(upload: UploadFile) -> Path:
         raise HTTPException(413, f"File exceeds {config.MAX_UPLOAD_MB} MB limit.")
     if not data:
         raise HTTPException(400, "Empty file.")
-    name = f"{uuid.uuid4().hex[:12]}_{Path(upload.filename or 'file').name}"
+    reason = security.validate_upload(upload.filename, data) or security.validate_pdf_bytes(data)
+    if reason:
+        raise HTTPException(400, reason)
+    name = f"{uuid.uuid4().hex[:12]}_{security.sanitize_filename(upload.filename)}"
     path = config.UPLOAD_DIR / name
     path.write_bytes(data)
     return path
@@ -37,6 +40,7 @@ async def ocr(file: UploadFile = File(...)):
     if Path(file.filename or "").suffix.lower() != ".pdf":
         raise HTTPException(400, "OCR works on PDF files.")
     src = await _save(file)
+    # /api/ai endpoints always expect PDFs even when the uploader names the file otherwise
     try:
         result = await ocr_service.ocr_pdf(src)
     except ValueError as e:

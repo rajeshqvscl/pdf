@@ -80,7 +80,7 @@ export default function ReadAloudPanel({ file }: { file: File }) {
 
   if (loading) {
     return (
-      <div className="mt-4 flex items-center gap-2 text-xs text-slate-400">
+      <div className="mt-4 flex items-center gap-2 text-xs text-muted">
         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Extracting text…
       </div>
     );
@@ -115,11 +115,11 @@ export default function ReadAloudPanel({ file }: { file: File }) {
         <button
           onClick={stop}
           disabled={!speaking}
-          className="flex items-center gap-1.5 rounded-xl border border-white/10 px-4 py-2 text-xs text-slate-300 transition hover:bg-white/5 disabled:opacity-40"
+          className="flex items-center gap-1.5 rounded-xl border border-edge px-4 py-2 text-xs text-primary-soft transition hover:bg-surface-2 disabled:opacity-40"
         >
           <RotateCcw className="h-3.5 w-3.5" /> Stop
         </button>
-        <label className="ml-auto flex items-center gap-2 text-[11px] text-slate-400">
+        <label className="ml-auto flex items-center gap-2 text-[11px] text-muted">
           Speed
           <input
             type="range"
@@ -130,18 +130,18 @@ export default function ReadAloudPanel({ file }: { file: File }) {
             onChange={(e) => setRate(parseFloat(e.target.value))}
             className="w-24 accent-indigo-500"
           />
-          <span className="w-8 text-slate-300">{rate.toFixed(2)}×</span>
+          <span className="w-8 text-primary-soft">{rate.toFixed(2)}×</span>
         </label>
       </div>
 
       {voiceName && (
-        <p className="text-[11px] text-slate-500">
-          Voice: <span className="text-slate-400">{voiceName}</span> — reading {(text ?? "").length.toLocaleString()} characters
+        <p className="text-[11px] text-muted">
+          Voice: <span className="text-muted">{voiceName}</span> — reading {(text ?? "").length.toLocaleString()} characters
         </p>
       )}
 
-      <div className="max-h-56 overflow-auto rounded-xl border border-white/10 bg-white/[0.02] p-3">
-        <p className="whitespace-pre-wrap text-[12px] leading-relaxed text-slate-400">{text ?? ""}</p>
+      <div className="max-h-56 overflow-auto rounded-xl border border-edge bg-surface-2 p-3">
+        <p className="whitespace-pre-wrap text-[12px] leading-relaxed text-muted">{text ?? ""}</p>
       </div>
     </div>
   );

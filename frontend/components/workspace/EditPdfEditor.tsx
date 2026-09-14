@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,7 +9,6 @@ import {
   ImagePlus,
   Loader2,
   MousePointer2,
-  PenLine,
   Square,
   Slash,
   Trash2,
@@ -134,7 +133,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
   const imgInputRef = useRef<HTMLInputElement>(null);
   const dragRef = useRef<DragState | null>(null);
 
-  const pageEls = elements[pageNo] ?? [];
+  const pageEls = useMemo(() => elements[pageNo] ?? [], [elements, pageNo]);
 
   // ---- load the PDF once ----
   useEffect(() => {
@@ -171,7 +170,6 @@ export default function EditPdfEditor({ file }: { file: File }) {
       const el = pageEls.find((e) => e.id === selected);
       if (el) drawSelection(ctx, el, scale, pageH);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageEls, scale, pageH, selected]);
 
   useEffect(() => {
@@ -403,7 +401,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
   return (
     <div className="mt-4 space-y-3">
       {/* toolbar */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.02] p-2">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-edge bg-surface-2 p-2">
         {TOOLS.map((t) => (
           <button
             key={t.id}
@@ -412,19 +410,19 @@ export default function EditPdfEditor({ file }: { file: File }) {
             className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition ${
               tool === t.id
                 ? "bg-gradient-to-r from-indigo-500/30 to-cyan-400/15 text-cyan-200"
-                : "text-slate-400 hover:bg-white/5 hover:text-white"
+                : "text-muted hover:bg-surface-2 hover:text-primary"
             }`}
           >
             <t.icon className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{t.label}</span>
           </button>
         ))}
-        <div className="mx-1 h-5 w-px bg-white/10" />
-        <div className="flex items-center gap-1 text-xs text-slate-400">
+        <div className="mx-1 h-5 w-px bg-surface-2" />
+        <div className="flex items-center gap-1 text-xs text-muted">
           <button
             onClick={() => setPageNo((p) => Math.max(1, p - 1))}
             disabled={pageNo <= 1}
-            className="rounded-lg p-1.5 transition hover:bg-white/10 disabled:opacity-30"
+            className="rounded-lg p-1.5 transition hover:bg-surface-2 disabled:opacity-30"
             aria-label="Previous page"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
@@ -435,18 +433,18 @@ export default function EditPdfEditor({ file }: { file: File }) {
           <button
             onClick={() => setPageNo((p) => Math.min(total, p + 1))}
             disabled={pageNo >= total}
-            className="rounded-lg p-1.5 transition hover:bg-white/10 disabled:opacity-30"
+            className="rounded-lg p-1.5 transition hover:bg-surface-2 disabled:opacity-30"
             aria-label="Next page"
           >
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="mx-1 h-5 w-px bg-white/10" />
+        <div className="mx-1 h-5 w-px bg-surface-2" />
         <button
           onClick={removeSelected}
           disabled={!selected}
           title="Delete selected element"
-          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-30"
+          className="rounded-lg p-1.5 text-muted transition hover:bg-rose-500/15 hover:text-rose-400 disabled:opacity-30"
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>
@@ -462,8 +460,8 @@ export default function EditPdfEditor({ file }: { file: File }) {
 
       {/* color swatches */}
       {showColor && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
-          <span className="text-[11px] font-medium text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-surface-2 px-3 py-2">
+          <span className="text-[11px] font-medium text-muted">
             {selectedEl ? "Element color" : "New element color"}
           </span>
           <div className="flex items-center gap-1.5">
@@ -477,29 +475,29 @@ export default function EditPdfEditor({ file }: { file: File }) {
                 title={c}
                 className={`h-6 w-6 rounded-full border-2 transition ${
                   (selectedEl ? selectedEl.color : color) === c
-                    ? "border-white scale-110"
-                    : "border-white/20 hover:border-white/60"
+                    ? "border-edge scale-110"
+                    : "border-edge hover:border-edge"
                 }`}
                 style={{ backgroundColor: c }}
               />
             ))}
           </div>
-          <span className="ml-2 text-[10px] text-slate-600">Shapes &amp; text only</span>
+          <span className="ml-2 text-[10px] text-muted">Shapes &amp; text only</span>
         </div>
       )}
 
       {/* selected text: edit content + size */}
       {selectedEl?.type === "text" && (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] px-3 py-2">
-          <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-surface-2 px-3 py-2">
+          <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
             <Type className="h-3.5 w-3.5 text-indigo-300" /> Text
           </span>
           <input
             value={selectedEl.text ?? ""}
             onChange={(e) => updateEl(selectedEl.id, { text: e.target.value })}
-            className="min-w-[160px] flex-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-xs text-slate-200 focus:border-indigo-400/60 focus:outline-none"
+            className="min-w-[160px] flex-1 rounded-lg border border-edge bg-surface-2 px-2.5 py-1.5 text-xs text-primary-soft focus:border-indigo-400/60 focus:outline-none"
           />
-          <label className="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <label className="flex items-center gap-1.5 text-[11px] text-muted">
             Size
             <input
               type="number"
@@ -507,7 +505,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
               max={120}
               value={Math.round(selectedEl.sizePt ?? 16)}
               onChange={(e) => updateEl(selectedEl.id, { sizePt: parseInt(e.target.value, 10) || 16 })}
-              className="w-16 rounded-lg border border-white/10 bg-white/[0.04] px-2 py-1.5 text-xs text-slate-200 focus:border-indigo-400/60 focus:outline-none"
+              className="w-16 rounded-lg border border-edge bg-surface-2 px-2 py-1.5 text-xs text-primary-soft focus:border-indigo-400/60 focus:outline-none"
             />
           </label>
         </div>
@@ -516,7 +514,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
       {/* canvas stage */}
       <div
         ref={wrapRef}
-        className="relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-[#0d1424]/60 p-4"
+        className="relative flex min-h-[420px] items-center justify-center overflow-hidden rounded-2xl border border-edge bg-black/20 p-4"
       >
         <div className="relative">
           <canvas ref={baseRef} className="block max-w-full rounded-sm shadow-2xl shadow-black/50" />
@@ -533,7 +531,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
         </div>
       </div>
 
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-muted">
         Click to place text · drag to draw shapes &amp; lines · select tool = move or resize (white handles) ·
         click an element to edit its color.
       </p>
@@ -570,7 +568,7 @@ export default function EditPdfEditor({ file }: { file: File }) {
       {tool === "image" && !pendingImage && (
         <button
           onClick={() => imgInputRef.current?.click()}
-          className="w-full rounded-xl border border-dashed border-white/15 bg-white/[0.02] py-3 text-xs text-slate-400 transition hover:border-cyan-400/40 hover:text-cyan-200"
+          className="w-full rounded-xl border border-dashed border-edge bg-surface-2 py-3 text-xs text-muted transition hover:border-cyan-400/40 hover:text-cyan-200"
         >
           <ImagePlus className="mr-1.5 inline h-3.5 w-3.5" />
           Choose an image to place on the page

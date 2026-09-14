@@ -15,7 +15,6 @@ import tempfile
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Iterable
 from urllib.parse import urljoin, urlparse
 
 import pymupdf
@@ -32,8 +31,8 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas as rl_canvas
 from reportlab.platypus import Table, TableStyle
 
+from .. import security
 from ..config import OUTPUT_DIR
-from . import pdf_utils
 
 UNSUPPORTED = "This conversion needs an office suite on the server (LibreOffice or MS Word)."
 
@@ -110,7 +109,10 @@ def _zip_files(files: list[str | Path], zip_name: str) -> Path:
 def _marker_to_markdown(pdf_path: str) -> str | None:
     """Use marker-pdf to extract structured markdown from a PDF.
     Returns the markdown string or None on failure."""
-    import subprocess, tempfile, shutil, glob
+    import subprocess
+    import tempfile
+    import shutil
+    import glob
     marker_bin = shutil.which("marker_single")
     if not marker_bin:
         return None
@@ -311,8 +313,7 @@ def pdf_to_word(pdf_path: str | Path, out_name: str = "converted.docx") -> Path:
                 rect = page.rect
                 # Convert to inches (72 points = 1 inch)
                 width_in = min(rect.width / 72, 6.5)  # Max 6.5 inches for Word
-                height_in = rect.height / 72 * (width_in / (rect.width / 72))
-                
+
                 # Add image to document
                 doc.add_picture(img_stream, width=Inches(width_in))
                 doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -482,7 +483,6 @@ def pdf_to_excel(pdf_path: str | Path, out_name: str = "converted.xlsx") -> Path
             for pno, page in enumerate(pdf.pages, start=1):
                 # 1) Extract tables via pdfplumber (best for grid data)
                 tables = page.extract_tables() or []
-                extracted_cells: set[tuple[int, int]] = set()
                 has_content = False
 
                 if tables:
@@ -918,7 +918,6 @@ def excel_to_pdf(xlsx_path: str | Path, out_name: str = "converted.pdf") -> Path
     MARGIN_X = 15 * mm
     MARGIN_Y = 15 * mm
     HEADER_H = 25  # points reserved for sheet title
-    ROW_PAD = 4  # padding between rows
     MAX_COL_W = 180  # cap individual column width in points
     MIN_COL_W = 30
     CHAR_W = 5.5  # approximate width per character at 8pt
@@ -1066,9 +1065,6 @@ def pdf_to_ppt(pdf_path: str | Path, out_name: str = "converted.pptx") -> Path:
     MARGIN = Inches(0.5)
     USABLE_W = SLIDE_W - 2 * MARGIN
     USABLE_H = SLIDE_H - 2 * MARGIN
-
-    # Points per EMU for PDF -> PPT coordinate mapping
-    PDF_PT_PER_EMU = 72.0 / 914400.0  # 1 inch = 72pt = 914400 EMU
 
     with pymupdf.open(str(pdf_path)) as doc:
         for page in doc:
@@ -1236,7 +1232,6 @@ def _pptx_fill_color(shape) -> colors.Color | None:
 
     # 2) XML-level extraction (handles theme colors, patterns, etc.)
     try:
-        from lxml import etree
         a_ns = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
         p_ns = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
         sp = shape._element
@@ -1307,7 +1302,6 @@ def _pptx_line_color(shape) -> colors.Color | None:
         pass
     # XML fallback
     try:
-        from lxml import etree
         a_ns = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
         p_ns = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
         sp = shape._element
@@ -1397,7 +1391,6 @@ def _pptx_slide_bg(slide, page_w: float, page_h: float, c: rl_canvas.Canvas):
     """Render slide background: checks slide XML, then layout XML, then theme."""
     bg_drawn = False
     try:
-        from lxml import etree
         pns = '{http://schemas.openxmlformats.org/presentationml/2006/main}'
 
         # 1) Slide-level background (inside <p:cSld><p:bg>)
@@ -1480,12 +1473,10 @@ def _pptx_shape_name(shape) -> str:
     """Get the shape's MSO preset name (e.g. 'rect', 'roundRect', 'ellipse')."""
     try:
         # python-pptx 1.x
-        from pptx.enum.shapes import MSO_SHAPE
         return shape.shape_type.name.lower() if hasattr(shape.shape_type, 'name') else ''
     except Exception:
         pass
     try:
-        from lxml import etree
         ns = '{http://schemas.openxmlformats.org/drawingml/2006/main}'
         sp = shape._element
         spPr = sp.find(f'.//{ns}prstGeom')
@@ -1981,7 +1972,6 @@ def pdf_to_markdown(pdf_path: str | Path, out_name: str = "converted.md") -> Pat
             if not txt:
                 continue
             font = span.get("font", "")
-            size = span.get("size", 11)
             flags = span.get("flags", 0)
             is_bold = bool(flags & 2**4) or "bold" in font.lower() or "Bold" in font
             is_italic = bool(flags & 2**1) or "italic" in font.lower() or "Italic" in font
@@ -2093,12 +2083,12 @@ def pdf_to_markdown(pdf_path: str | Path, out_name: str = "converted.md") -> Pat
         table_lines: list[str] = []
         j = i
         while j < len(md):
-            l = md[j].strip()
-            if not l:
+            line = md[j].strip()
+            if not line:
                 break
             # Table row heuristic: line contains at least 2 tabs or 3+ consecutive spaces
-            if "\t" in l and l.count("\t") >= 1:
-                table_lines.append(l)
+            if "\t" in line and line.count("\t") >= 1:
+                table_lines.append(line)
                 j += 1
             else:
                 break
@@ -2300,6 +2290,12 @@ def pdf_to_pdfa(
 #   2. PyMuPDF Story + inlined CSS/images — solid modern-CSS support, no deps
 #   3. reportlab plain-text extraction — last resort, text only
 # --------------------------------------------------------------------------
+async def _public_url_hook(request):
+    """httpx event hook — refuse requests to private/loopback addresses.
+    Runs on every hop (incl. redirects) of html-to-pdf fetches."""
+    security.assert_public_url(str(request.url))
+
+
 _HTML_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
     "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36"
@@ -2346,7 +2342,7 @@ async def _fetch_asset(client, url: str) -> bytes | None:
             return None
         return data
     except Exception:
-        return None
+        return None  # incl. SSRF hook rejections (private assets are skipped)
 
 
 async def _replace_async(text: str, pattern, resolver) -> str:
@@ -2405,7 +2401,12 @@ async def _inline_web_assets(url: str, html: str) -> str:
     renderer sees them. Also injects <base> for any residual relative URLs."""
     import httpx
 
-    async with httpx.AsyncClient(follow_redirects=True, timeout=20, headers={"User-Agent": _HTML_UA}) as client:
+    async with httpx.AsyncClient(
+        follow_redirects=True,
+        timeout=20,
+        headers={"User-Agent": _HTML_UA},
+        event_hooks={"request": [_public_url_hook]},
+    ) as client:
         async def link_resolver(m: re.Match) -> str | None:
             tag = m.group(0)
             if not _IS_STYLESHEET.search(tag):
@@ -2566,7 +2567,10 @@ async def html_to_pdf(url: str, out_name: str = "webpage.pdf") -> Path:
     import httpx
 
     async with httpx.AsyncClient(
-        follow_redirects=True, timeout=30, headers={"User-Agent": _HTML_UA}
+        follow_redirects=True,
+        timeout=30,
+        headers={"User-Agent": _HTML_UA},
+        event_hooks={"request": [_public_url_hook]},
     ) as client:
         resp = await client.get(url)
         resp.raise_for_status()

@@ -15,17 +15,17 @@ export default function DisclaimerPage() {
         {/* Back link */}
         <Link
           href="/"
-          className="mb-8 inline-flex items-center gap-1.5 text-sm text-slate-400 transition hover:text-white"
+          className="mb-8 inline-flex items-center gap-1.5 text-sm text-muted transition hover:text-primary"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to home
         </Link>
 
         {/* Header */}
-        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+        <h1 className="text-3xl font-extrabold tracking-tight text-primary sm:text-4xl">
           Disclaimer
         </h1>
-        <p className="mt-2 text-sm text-slate-500">
+        <p className="mt-2 text-sm text-muted">
           Last updated: August 19, 2026
         </p>
 
@@ -37,7 +37,7 @@ export default function DisclaimerPage() {
               <h3 className="text-sm font-bold text-amber-300">
                 AI May Make Mistakes
               </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
+              <p className="mt-1.5 text-sm leading-relaxed text-muted">
                 AI-powered features on this platform (including summarization,
                 chat, OCR, and structured data extraction) use artificial
                 intelligence models that may produce inaccurate, incomplete, or
@@ -53,10 +53,10 @@ export default function DisclaimerPage() {
         {/* Sections */}
         <div className="mt-10 space-y-8">
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               1. General Information
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               The information and tools provided on QV Convertly are for
               general informational and utility purposes only. While we strive to
               keep the Service accurate and up-to-date, we make no representations
@@ -67,18 +67,18 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               2. AI-Generated Content Disclaimer
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               AI-powered features on this platform use machine learning and
               natural language processing models. Please be aware:
             </p>
-            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-slate-400">
+            <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-amber-400">⚠</span>
                 <span>
-                  <strong className="text-white">Accuracy:</strong> AI outputs
+                  <strong className="text-primary">Accuracy:</strong> AI outputs
                   may contain errors, hallucinations, or inaccuracies. They
                   should not be treated as factually reliable without independent
                   verification.
@@ -87,7 +87,7 @@ export default function DisclaimerPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-amber-400">⚠</span>
                 <span>
-                  <strong className="text-white">Completeness:</strong> AI-generated
+                  <strong className="text-primary">Completeness:</strong> AI-generated
                   summaries, extractions, or analyses may not capture all
                   relevant information from your documents.
                 </span>
@@ -95,7 +95,7 @@ export default function DisclaimerPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-amber-400">⚠</span>
                 <span>
-                  <strong className="text-white">Bias:</strong> AI models may
+                  <strong className="text-primary">Bias:</strong> AI models may
                   reflect biases present in their training data. Outputs should
                   be evaluated critically.
                 </span>
@@ -103,7 +103,7 @@ export default function DisclaimerPage() {
               <li className="flex items-start gap-2">
                 <span className="mt-1 text-amber-400">⚠</span>
                 <span>
-                  <strong className="text-white">No professional advice:</strong>{" "}
+                  <strong className="text-primary">No professional advice:</strong>{" "}
                   AI outputs do not constitute legal, financial, medical, or any
                   other form of professional advice. Always consult qualified
                   professionals for important decisions.
@@ -113,10 +113,10 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               3. Tool Accuracy
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               While our PDF processing tools (merge, split, compress, convert,
               etc.) are built with care, we cannot guarantee that file
               processing will always be error-free. You should always keep
@@ -127,10 +127,10 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               4. External Links
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               The Service may contain links to third-party websites or services.
               We have no control over and assume no responsibility for the
               content, privacy policies, or practices of any third-party sites.
@@ -139,17 +139,17 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               5. Limitation of Liability
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               To the fullest extent permitted by applicable law, AI Document
               Studio shall not be liable for any indirect, incidental, special,
               consequential, or punitive damages, or any loss of profits or
               revenues, whether incurred directly or indirectly, or any loss of
               data, use, goodwill, or other intangible losses resulting from:
             </p>
-            <ul className="mt-3 space-y-1 text-sm leading-relaxed text-slate-400">
+            <ul className="mt-3 space-y-1 text-sm leading-relaxed text-muted">
               <li>• Your use of or inability to use the Service.</li>
               <li>
                 • Any errors or omissions in any content, including AI-generated
@@ -166,13 +166,13 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               6. User Responsibility
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               You are solely responsible for:
             </p>
-            <ul className="mt-3 space-y-1 text-sm leading-relaxed text-slate-400">
+            <ul className="mt-3 space-y-1 text-sm leading-relaxed text-muted">
               <li>
                 • Evaluating the accuracy and completeness of AI-generated
                 outputs before relying on them.
@@ -191,10 +191,10 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               7. No Warranty
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               THE SERVICE IS PROVIDED &quot;AS IS&quot; AND &quot;AS
               AVAILABLE&quot; WITHOUT WARRANTIES OF ANY KIND, WHETHER EXPRESS OR
               IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF
@@ -206,10 +206,10 @@ export default function DisclaimerPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-bold text-white">
+            <h2 className="text-lg font-bold text-primary">
               8. Contact Us
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-400">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               If you have any questions about this Disclaimer, please contact us:
               <br />
               Email: info@qvscl.com
@@ -220,7 +220,7 @@ export default function DisclaimerPage() {
         </div>
 
         {/* Bottom nav */}
-        <div className="mt-16 flex flex-wrap gap-4 border-t border-white/5 pt-8 text-sm">
+        <div className="mt-16 flex flex-wrap gap-4 border-t border-edge pt-8 text-sm">
           <Link
             href="/privacy"
             className="text-indigo-400 transition hover:text-indigo-300"

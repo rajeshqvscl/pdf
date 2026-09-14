@@ -29,20 +29,20 @@ export default function VerifyEducationPage() {
             <GraduationCap className="h-3.5 w-3.5" />
             Students &amp; educators go free
           </div>
-          <h1 className="animate-fade-up text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl" style={{ animationDelay: "80ms" }}>
+          <h1 className="animate-fade-up text-4xl font-extrabold leading-[1.1] tracking-tight text-primary sm:text-5xl" style={{ animationDelay: "80ms" }}>
             Verify your <span className="grad-text">education status</span>
           </h1>
-          <p className="animate-fade-up mx-auto mt-5 max-w-lg text-base leading-relaxed text-slate-400" style={{ animationDelay: "160ms" }}>
+          <p className="animate-fade-up mx-auto mt-5 max-w-lg text-base leading-relaxed text-muted" style={{ animationDelay: "160ms" }}>
             Are you a student, educator or alumni? Verify your status below and get{" "}
-            <span className="font-medium text-slate-200">one full year of Premium — free.</span>
+            <span className="font-medium text-primary-soft">one full year of Premium — free.</span>
           </p>
 
           {/* Perks strip */}
           <div className="animate-fade-up mt-8 grid gap-3 text-left sm:grid-cols-3" style={{ animationDelay: "240ms" }}>
             {PERKS.map((p) => (
               <div key={p.title} className="glass rounded-2xl p-4">
-                <p className="text-[13px] font-semibold text-white">{p.title}</p>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-500">{p.desc}</p>
+                <p className="text-[13px] font-semibold text-primary">{p.title}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-muted">{p.desc}</p>
               </div>
             ))}
           </div>
@@ -60,8 +60,8 @@ export default function VerifyEducationPage() {
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10">
             <ShieldCheck className="h-5 w-5 text-emerald-400" />
           </div>
-          <p className="text-xs leading-relaxed text-slate-500">
-            <span className="font-medium text-slate-300">No sign-up needed to start.</span> Your details are
+          <p className="text-xs leading-relaxed text-muted">
+            <span className="font-medium text-primary-soft">No sign-up needed to start.</span> Your details are
             encrypted in transit, used only for this verification, and never sold. Already verified?{" "}
             <Link href="/pricing" className="font-medium text-indigo-300 underline underline-offset-2 hover:text-indigo-200">
               Browse plans

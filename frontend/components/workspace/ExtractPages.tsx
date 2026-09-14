@@ -76,17 +76,17 @@ export default function ExtractPages({ file }: { file: File }) {
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-300">
+        <span className="text-xs font-medium text-primary-soft">
           {count} of {total} pages selected
         </span>
-        <button onClick={selectAll} className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-slate-300 transition hover:bg-white/10">
+        <button onClick={selectAll} className="rounded-lg border border-edge px-2.5 py-1 text-[11px] text-primary-soft transition hover:bg-surface-2">
           Select all
         </button>
-        <button onClick={selectNone} className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] text-slate-300 transition hover:bg-white/10">
+        <button onClick={selectNone} className="rounded-lg border border-edge px-2.5 py-1 text-[11px] text-primary-soft transition hover:bg-surface-2">
           Select none
         </button>
-        <div className="mx-1 h-5 w-px bg-white/10" />
-        <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+        <div className="mx-1 h-5 w-px bg-surface-2" />
+        <div className="flex items-center gap-1.5 text-[11px] text-muted">
           {[
             { v: "single", label: "One PDF" },
             { v: "zip", label: "Separate PDFs (ZIP)" },
@@ -97,7 +97,7 @@ export default function ExtractPages({ file }: { file: File }) {
               className={`rounded-lg border px-2.5 py-1 transition ${
                 mode === o.v
                   ? "border-indigo-400/50 bg-indigo-500/15 text-indigo-200"
-                  : "border-white/10 text-slate-400 hover:text-white"
+                  : "border-edge text-muted hover:text-primary"
               }`}
             >
               {o.label}
@@ -170,19 +170,19 @@ function PageThumb({
       className={`group relative aspect-[3/4] overflow-hidden rounded-xl border-2 transition ${
         selected
           ? "border-indigo-400 bg-indigo-500/10"
-          : "border-white/10 bg-white/[0.03] hover:border-white/25"
+          : "border-edge bg-surface-2 hover:border-edge"
       }`}
     >
       <canvas ref={ref} className="h-full w-full object-contain" />
-      {!doc && <Loader2 className="absolute inset-0 m-auto h-4 w-4 animate-spin text-slate-600" />}
-      <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+      {!doc && <Loader2 className="absolute inset-0 m-auto h-4 w-4 animate-spin text-muted" />}
+      <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
         {pageNo}
       </span>
       <span
         className={`absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full border transition ${
           selected
-            ? "border-indigo-300 bg-indigo-500 text-white"
-            : "border-white/25 bg-black/40 text-transparent group-hover:text-white/50"
+            ? "border-indigo-300 bg-indigo-500 text-primary"
+            : "border-edge bg-black/40 text-transparent group-hover:text-primary/50"
         }`}
       >
         <Check className="h-3 w-3" />
